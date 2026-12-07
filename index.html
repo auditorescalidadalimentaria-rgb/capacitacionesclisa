@@ -53,6 +53,7 @@ a.btn.sm,button.btn.sm{font-size:12.5px;padding:5px 10px;border-radius:8px}
 .mini b{display:block;font-size:18px;color:var(--green-d)}
 .mini span{font-size:11px;color:var(--mut)}
 .links{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+span.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #cdd9d1;border-radius:8px;font-size:12.5px;padding:5px 10px;background:#fff}
 .btn.off{opacity:.45;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .stat b{display:block;font-size:26px;font-weight:650;color:var(--green-d);letter-spacing:-.02em}
@@ -118,6 +119,7 @@ tbody tr:hover{background:#fafcfb}
 <main>
   <div id="avisos"></div>
   <div class="filters">
+    <select id="fPlan" title="Plan de capacitación" style="font-weight:600"></select>
     <input id="fPer" placeholder="Filtrar por persona (ej. 'mar' encuentra 'Martínez')">
     <select id="fSrv"><option value="">Todos los servicios</option></select>
     <span class="chip-f" id="fInfo"></span>
@@ -188,19 +190,17 @@ tbody tr:hover{background:#fafcfb}
 // Cada capacitación se compara con el listado vigente a su fecha.
 const PERSONAL = { planilla:'https://docs.google.com/spreadsheets/d/1HnNuVFPgA4L9mz0xZ3CyKO-lxntmskRbVkugrJLQfZY/edit?gid=0#gid=0', hoja:'' };
 
-// tipo: 'evaluacion' o 'constancia'
-// fecha: inicio programado (AAAA-MM-DD) · cierre: fecha límite para responder
-// material: link al material enviado · formulario: link del Google Form
-// minimo: % para aprobar · clave: respuestas correctas en orden
-//   (si el Form es cuestionario con puntuación, no hace falta clave: se lee la columna "Puntuación")
-// estado (opcional): forzar 'programada' | 'proceso' | 'realizada' | 'no_realizada'
-const CAPACITACIONES = [
-  { id:'lup01-higiene', nombre:'LUP 01 · Higiene Personal', tipo:'evaluacion',
-    fecha:'', cierre:'', minimo:65,
-    material:'https://view.genially.com/6999aff5ce57456e0726abdf',
-    formulario:'https://forms.gle/sEKMg8Q5K3ngZmxZ6',
-    planilla:'https://docs.google.com/spreadsheets/d/1atmgWzPAJSVofbo70jbvL__PQg8GsonhWzrB81AX3y0/edit?gid=69563653#gid=69563653' }
-];
+// Plan de capacitaciones: pestaña "Plan" de la misma planilla del personal.
+// Una fila por capacitación. Columnas:
+//   Plan | Capacitación | Tipo | Inicio | Cierre | Mínimo % | Meta % | Material | Evaluación | Respuestas | Respuestas correctas
+//   - Plan: nombre del plan anual (ej. 2026-2027). El panel separa y filtra por plan.
+//   - Tipo: Evaluación o Constancia.
+//   - Mínimo %: nota para aprobar. Meta %: cumplimiento con el que la capacitación pasa a Realizada.
+//   - Respuestas: link de la planilla de respuestas del Form (compartida con el enlace).
+//   - Respuestas correctas: solo si el Form no es cuestionario con puntaje (separadas por | ).
+const PLAN = { planilla: PERSONAL.planilla, hoja:'Plan' };
+const META_DEFECTO = 80;
+let TODAS = [], CAPACITACIONES = [], PLAN_SEL = '', PLAN_ERR = '';
 
 // Unificación de servicios: el personal escribe el servicio a mano ("Lagomaggiore", "Hosp. Lagomagiore"…).
 // Si el texto contiene alguna de las claves, se agrupa bajo ese nombre. Se revisa en orden.
@@ -312,11 +312,56 @@ async function cargarCap(cap){
   }).filter(f => f.nombre || f.servicio).sort((a, b) => b.t - a.t);
 }
 
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+async function leerPlan(){
+  if (!PLAN.planilla) throw new Error('Falta el link de la planilla del plan de capacitaciones.');
+  const rows = await leerHoja(PLAN.planilla, PLAN.hoja);
+  if (!rows.length) return [];
+  const h = rows[0].map(norm), col = re => h.findIndex(x => re.test(x));
+  const iPl = col(/^plan/), iN = col(/capacitacion|nombre|tema/), iT = col(/^tipo/), iI = col(/inicio|desde|envio/),
+        iC = col(/cierre|hasta|limite|^fin/), iM = col(/minimo|aprob/), iMe = col(/meta/), iMat = col(/material/),
+        iEv = col(/^evaluacion|formulario/), iR = col(/^respuestas$|^respuestas \(|planilla|resultado/), iK = col(/correcta|clave/);
+  if (iN < 0 || (iT < 0 && iR < 0)) throw new Error('No encontré la pestaña "Plan" con las columnas del plan de capacitaciones.');
+  const g = (r, i) => i >= 0 ? String(r[i] ?? '').trim() : '';
+  const num = s => { const v = parseFloat(String(s).replace('%', '').replace(',', '.')); return isNaN(v) ? null : (v > 0 && v <= 1 ? Math.round(v * 100) : v); };
+  return rows.slice(1).map(r => {
+    const nombre = g(r, iN); if (!nombre) return null;
+    const plan = g(r, iPl) || 'Sin plan';
+    return { id: slug(plan + ' ' + nombre), plan, nombre,
+      tipo: /constan|lectura|recib|leid/.test(norm(g(r, iT))) ? 'constancia' : 'evaluacion',
+      fecha: aISO(g(r, iI)), cierre: aISO(g(r, iC)),
+      minimo: num(g(r, iM)) ?? 70, meta: num(g(r, iMe)) ?? META_DEFECTO,
+      material: g(r, iMat), formulario: g(r, iEv), planilla: g(r, iR),
+      clave: g(r, iK) ? g(r, iK).split('|').map(s => s.trim()) : [] };
+  }).filter(Boolean);
+}
+function rangoPlan(p){
+  const cs = TODAS.filter(c => c.plan === p);
+  const ini = cs.map(c => c.fecha).filter(Boolean).sort(), fin = cs.map(c => c.cierre || c.fecha).filter(Boolean).sort();
+  return { ini: ini[0] || '', fin: fin[fin.length - 1] || '' };
+}
+function elegirPlanes(){
+  const planes = [...new Set(TODAS.map(c => c.plan))].sort((a, b) => b.localeCompare(a, 'es', { numeric: true }));   // el más nuevo primero (2026-2027 antes que 2025-2026)
+  let sel = PLAN_SEL;
+  if (sel !== '*' && !planes.includes(sel)){
+    const hoy = hoyISO();
+    sel = planes.find(p => { const r = rangoPlan(p); return r.ini && r.ini <= hoy && (!r.fin || hoy <= r.fin); }) || planes[0] || '';
+  }
+  PLAN_SEL = sel;
+  $('fPlan').innerHTML = (planes.length ? planes.map(p => `<option value="${esc(p)}">Plan ${esc(p)}</option>`).join('') : '<option value="">Sin plan</option>') +
+    (planes.length > 1 ? '<option value="*">Todos los planes</option>' : '');
+  $('fPlan').value = sel;
+  aplicarPlan();
+}
+function aplicarPlan(){ CAPACITACIONES = TODAS.filter(c => PLAN_SEL === '*' || c.plan === PLAN_SEL); }
+
 async function cargarTodo(){
   $('upd').textContent = 'Cargando planillas…';
-  const tareas = CAPACITACIONES.map(async c => {
+  try { TODAS = await leerPlan(); PLAN_ERR = ''; } catch(e){ TODAS = []; PLAN_ERR = e.message === 'sin planilla' ? 'Falta el link del plan.' : e.message; }
+  elegirPlanes();
+  const tareas = TODAS.map(async c => {
     try { DATA[c.id] = { filas: await cargarCap(c) }; }
-    catch(e){ DATA[c.id] = { filas: [], error: e.message === 'sin planilla' ? 'Sin planilla cargada' : 'No se pudo leer la planilla' }; }
+    catch(e){ DATA[c.id] = { filas: [], error: e.message === 'sin planilla' ? 'Sin planilla cargada' : 'No se pudo leer la planilla de respuestas' }; }
   });
   tareas.push((async () => {
     PERS = null;
@@ -428,13 +473,22 @@ function metricas(cap, F){
   d.filas.forEach(f => { const p = persAll.get(f.k); if (!p || (f.pct ?? -1) > (p.pct ?? -1)) persAll.set(f.k, f); });
   return { filas, pers, persAll, rindieron, aprob, aprobPct: cap.tipo === 'evaluacion' ? pct(aprob, conNota) : null, cumpl, esperados, cumplieron, error: d.error };
 }
+// Programada: antes del inicio · Realizada: llegó a la meta de cumplimiento o venció el cierre con respuestas
+// No realizada: venció el cierre sin respuestas · En proceso: el resto
+function cumplGral(cap){ return hayPad() ? metricas(cap, { per: [], srv: '' }).cumpl : null; }
 function estadoCap(cap){
   if (MANUAL[cap.id]) return MANUAL[cap.id];
-  if (cap.estado) return cap.estado;
   const hoy = hoyISO(), n = (DATA[cap.id]?.filas || []).length;
   if (cap.fecha && hoy < cap.fecha) return 'programada';
+  const cu = cumplGral(cap);
+  if (cu !== null && cu >= cap.meta) return 'realizada';
   if (cap.cierre && hoy > cap.cierre) return n ? 'realizada' : 'no_realizada';
   return 'proceso';
+}
+function tagMeta(cap){
+  if (estadoCap(cap) !== 'realizada') return '';
+  const cu = cumplGral(cap);
+  return cu !== null && cu < cap.meta ? `<span class="tag t-no_realizada" title="Cumplimiento ${cu}% · meta ${cap.meta}%">Bajo meta</span>` : '';
 }
 const tagEstado = k => { const e = ESTADOS.find(x => x.k === k); return `<span class="tag t-${k}">${e.t}</span>`; };
 
@@ -443,29 +497,31 @@ function render(){
   const F = filtro();
   const activo = F.per.length || F.srv;
   $('fInfo').textContent = activo ? 'Filtro aplicado en todas las pestañas' : '';
-  const sinPl = CAPACITACIONES.filter(c => DATA[c.id]?.error).length;
-  $('avisos').innerHTML = (PERS && PERS.error ? `<div class="warn">No se pudo leer la planilla de personal. Revisá que esté compartida como "Cualquier persona con el enlace".</div>` : !hayPad() ? `<div class="warn">Sin listado de personal: se muestra quién respondió. Cargalo en la pestaña <b>Personal</b> para ver % de cumplimiento y quién falta.</div>` : '') +
-    (sinPl ? `<div class="warn">${sinPl} capacitación(es) sin planilla o sin acceso.</div>` : '');
+  const sinPl = CAPACITACIONES.filter(c => DATA[c.id]?.error && DATA[c.id].error !== 'Sin planilla cargada').length;
+  $('avisos').innerHTML = (PLAN_ERR ? `<div class="warn">${esc(PLAN_ERR)}</div>` : '') + (PERS && PERS.error ? `<div class="warn">No se pudo leer la planilla de personal. Revisá que esté compartida como "Cualquier persona con el enlace".</div>` : !hayPad() ? `<div class="warn">Sin listado de personal: se muestra quién respondió. Cargalo en la pestaña <b>Personal</b> para ver % de cumplimiento y quién falta.</div>` : '') +
+    (sinPl ? `<div class="warn">${sinPl} capacitación(es) con planilla de respuestas sin acceso (revisá que esté compartida con el enlace).</div>` : '');
   renderCaps(F); renderDash(F); renderKanban(F); renderRegs(F); renderPers(F);
 }
 
 function renderCaps(F){
+  if (!CAPACITACIONES.length){ $('capsGrid').innerHTML = `<div class="msg">${PLAN_ERR ? 'No se pudo leer el plan de capacitaciones.' : 'El plan no tiene capacitaciones cargadas.'}</div>`; return; }
   $('capsGrid').innerHTML = CAPACITACIONES.map(c => {
     const m = metricas(c, F), est = estadoCap(c);
     const link = (u, t) => u ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : '';
     return `<div class="card cap-card ${c.tipo === 'evaluacion' ? 'ev' : ''}">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-        <h3>${esc(c.nombre)}</h3>${tagEstado(est)}</div>
+        <h3>${esc(c.nombre)}</h3><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${tagEstado(est)}${tagMeta(c)}</div></div>
       <div class="meta">
         <span class="tag ${c.tipo === 'evaluacion' ? 't-ev' : 't-co'}">${c.tipo === 'evaluacion' ? 'Evaluación' : 'Constancia'}</span>
+        ${PLAN_SEL === '*' ? `<span class="tag">Plan ${esc(c.plan)}</span>` : ''}
         ${c.fecha ? `<span>📅 ${fmtFecha(c.fecha)}${c.cierre ? ' → ' + fmtFecha(c.cierre) : ''}</span>` : ''}
       </div>
       <div class="minis">
         <div class="mini"><b>${m.rindieron}</b><span>${c.tipo === 'evaluacion' ? 'Rindieron' : 'Recibieron'}</span></div>
         <div class="mini"><b>${c.tipo === 'evaluacion' ? fmtPct(m.aprobPct) : '—'}</b><span>Aprobación</span></div>
-        <div class="mini"><b>${fmtPct(m.cumpl)}</b><span>Cumplimiento</span></div>
+        <div class="mini"><b>${fmtPct(m.cumpl)}</b><span>Cumplimiento · meta ${c.meta}%</span></div>
       </div>
-      ${m.error ? `<div class="meta">⚠ ${esc(m.error)}</div>` : ''}
+      ${m.error ? `<div class="meta">⚠ ${m.error === 'Sin planilla cargada' ? 'Falta el link de respuestas en el plan' : esc(m.error)}</div>` : ''}
       <div class="links">
         ${c.formulario
           ? `<a class="btn sm" href="${esc(c.formulario)}" target="_blank" rel="noopener">📝 Evaluación</a><button class="btn sm" title="Copiar link de la evaluación" onclick="copiarLink(this, '${esc(c.formulario)}')">🔗</button>`
@@ -584,7 +640,7 @@ function renderKanban(F){
         }
         const barra = m.cumpl !== null ? m.cumpl : null;
         return `<div class="kcard" draggable="true" data-id="${esc(c.id)}">
-          <b>${esc(c.nombre)}</b>
+          <b>${esc(c.nombre)}</b>${tagMeta(c) ? `<div style="margin-bottom:6px">${tagMeta(c)}</div>` : ''}
           <div class="meta"><span class="tag ${c.tipo === 'evaluacion' ? 't-ev' : 't-co'}">${c.tipo === 'evaluacion' ? 'Evaluación' : 'Constancia'}</span>${c.fecha ? `<span>${fmtFecha(c.fecha)}</span>` : ''}</div>
           <div class="kv"><span>${c.tipo === 'evaluacion' ? 'Rindieron' : 'Recibieron'}</span><strong>${m.rindieron}${m.esperados !== null ? ' / ' + m.esperados : ''}</strong></div>
           ${c.tipo === 'evaluacion' ? `<div class="kv"><span>Aprobación</span><strong>${fmtPct(m.aprobPct)}</strong></div>` : ''}
@@ -762,6 +818,7 @@ function descargarListado(){
 $('btnLst').onclick = () => $('fileLst').click();
 $('fileLst').onchange = e => { const f = e.target.files[0]; if (f) procesarListado(f); e.target.value = ''; };
 $('fEst').onchange = render;
+$('fPlan').onchange = () => { PLAN_SEL = $('fPlan').value; aplicarPlan(); $('fCap').value = ''; armarFiltros(); render(); };
 
 function abrir(t){
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
