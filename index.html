@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capacitaciones · Clisa Interior S.A.</title>
+<style>
+:root{
+  --ink:#1b2a22;--mut:#6b7a72;--line:#e4ece7;
+  --green:#0b7a3b;--green-d:#08602e;--green-l:#eaf6ef;--green-m:#cfe9da;
+  --amber:#8a6100;--amber-l:#fff4d6;--blue:#2b5f9e;--blue-l:#e8f0fa;
+  --bad:#b4442f;--bad-l:#fbeae6;--gray-l:#f2f4f3;
+  --shadow:0 1px 2px rgba(20,60,40,.05),0 4px 14px rgba(20,60,40,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:var(--ink)}
+header{position:relative;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line)}
+header::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--green),#6cc49a)}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{height:84px;width:auto;flex-shrink:0}
+.brand>div{border-left:1px solid var(--line);padding-left:16px}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+header small{color:var(--mut);font-size:12.5px}
+nav.tabs{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;background:#fff;z-index:5}
+nav.tabs button{font:inherit;font-size:14px;font-weight:600;color:var(--mut);background:none;border:none;border-bottom:2px solid transparent;padding:12px 14px;cursor:pointer;white-space:nowrap}
+nav.tabs button.on{color:var(--green-d);border-bottom-color:var(--green)}
+main{max-width:1280px;margin:auto;padding:18px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+input,select,button.btn,a.btn{font:inherit;font-size:14px;padding:8px 12px;border:1px solid #cdd9d1;border-radius:10px;background:#fff;color:var(--ink);text-decoration:none}
+input{min-width:220px;flex:1}
+input:focus,select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-l)}
+button.btn,a.btn{cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+button.btn:hover,a.btn:hover{background:var(--green-l);border-color:var(--green-m)}
+.primary{background:var(--green)!important;color:#fff!important;border-color:var(--green)!important}
+.primary:hover{background:var(--green-d)!important}
+a.btn.sm,button.btn.sm{font-size:12.5px;padding:5px 10px;border-radius:8px}
+.chip-f{font-size:12px;color:var(--mut)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.cap-card{display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--green)}
+.cap-card.ev{border-top-color:#d9a400}
+.cap-card h3{margin:0;font-size:15.5px;font-weight:650}
+.meta{font-size:12.5px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--gray-l);color:#4a5a52;white-space:nowrap}
+.t-ev{background:var(--amber-l);color:var(--amber)}
+.t-co{background:var(--green-l);color:var(--green-d)}
+.t-programada{background:var(--blue-l);color:var(--blue)}
+.t-proceso{background:var(--amber-l);color:var(--amber)}
+.t-realizada{background:var(--green-l);color:var(--green-d)}
+.t-no_realizada{background:var(--bad-l);color:var(--bad)}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini{background:#fafcfb;border:1px solid var(--line);border-radius:10px;padding:8px}
+.mini b{display:block;font-size:18px;color:var(--green-d)}
+.mini span{font-size:11px;color:var(--mut)}
+.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat b{display:block;font-size:26px;font-weight:650;color:var(--green-d);letter-spacing:-.02em}
+.stat span{font-size:12.5px;color:var(--mut)}
+.stat small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.card h4{margin:0 0 12px;font-size:14px;font-weight:650}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:grid;grid-template-columns:minmax(90px,38%) 1fr 48px;gap:10px;align-items:center;font-size:13px}
+.bar-row .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:10px;background:var(--gray-l);border-radius:999px;overflow:hidden}
+.fill{height:100%;background:var(--green);border-radius:999px}
+.fill.low{background:#d9a400}.fill.bad{background:var(--bad)}
+.bar-row .val{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.kanban{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;overflow-x:auto}
+.col{background:#fafcfb;border:1px solid var(--line);border-radius:14px;padding:10px;min-height:220px}
+.col.drag{background:var(--green-l);border-color:var(--green-m)}
+.col-h{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px;font-weight:650;font-size:14px}
+.col-h .n{font-size:12px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut)}
+.col-h .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.col-sum{font-size:12px;color:var(--mut);padding:0 6px 10px;margin-top:-4px}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px;box-shadow:0 1px 2px rgba(20,60,40,.05);cursor:grab}
+.kcard b{display:block;font-size:14px;margin-bottom:6px}
+.kcard .meta{margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px}
+.kv strong{color:var(--ink)}
+.prog{height:6px;background:var(--gray-l);border-radius:999px;overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--green)}
+.manual{font-size:10.5px;color:var(--mut);cursor:pointer;text-decoration:underline}
+.persona-res{margin-top:8px;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+tbody tr:hover{background:#fafcfb}
+.pill{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--green-l);color:var(--green-d)}
+.p-bad{background:var(--bad-l);color:var(--bad)}
+.p-neu{background:var(--gray-l);color:var(--mut)}
+.msg{padding:26px;color:var(--mut);text-align:center;font-size:14px}
+.warn{background:var(--amber-l);color:var(--amber);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.tab{display:none}.tab.on{display:block}
+.table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" role="img" aria-label="Clisa Interior S.A." xmlns="http://www.w3.org/2000/svg" viewBox="11 20 442 252"><path fill="#0b7a3b" fill-rule="evenodd" d="M160.45000000000002 101.2a70.85 70.85 0 1 0 141.7 0a70.85 70.85 0 1 0 -141.7 0Z M169.25 101.2a62.05 62.05 0 1 1 124.1 0a62.05 62.05 0 1 1 -124.1 0Z"/><path fill="#0b7a3b" d="M240.12 44.83 A57.3 57.3 0 1 0 240.12 157.57 A61.64 61.64 0 0 1 240.12 44.83Z"/><rect fill="#0b7a3b" x="236.2" y="54.2" width="13.4" height="99.6"/><path fill="#000" d="M50.33 217.31Q56.65 217.31 59.11 210.96L65.19 213.26Q63.23 218.09 59.43 220.44Q55.63 222.8 50.33 222.8Q42.28 222.8 37.89 218.24Q33.5 213.69 33.5 205.5Q33.5 197.28 37.74 192.88Q41.97 188.48 50.02 188.48Q55.89 188.48 59.58 190.83Q63.28 193.19 64.77 197.76L58.61 199.44Q57.83 196.93 55.55 195.45Q53.26 193.97 50.16 193.97Q45.43 193.97 42.98 196.9Q40.53 199.84 40.53 205.5Q40.53 211.25 43.05 214.28Q45.57 217.31 50.33 217.31ZM69.81 222.33V187.2H76.46V222.33ZM83.18 192.1V187.2H89.83V192.1ZM83.18 222.33V196.72H89.83V222.33ZM118.14 214.85Q118.14 218.56 115.1 220.68Q112.05 222.8 106.68 222.8Q101.4 222.8 98.6 221.13Q95.79 219.46 94.87 215.94L100.72 215.06Q101.21 216.88 102.43 217.64Q103.65 218.4 106.68 218.4Q109.47 218.4 110.75 217.69Q112.03 216.98 112.03 215.46Q112.03 214.23 111 213.51Q109.97 212.79 107.51 212.29Q101.88 211.18 99.91 210.22Q97.95 209.26 96.92 207.73Q95.89 206.21 95.89 203.98Q95.89 200.31 98.72 198.27Q101.54 196.22 106.73 196.22Q111.3 196.22 114.08 197.99Q116.86 199.77 117.55 203.13L111.65 203.75Q111.37 202.18 110.26 201.41Q109.14 200.64 106.73 200.64Q104.36 200.64 103.18 201.25Q101.99 201.85 101.99 203.27Q101.99 204.38 102.91 205.04Q103.82 205.69 105.97 206.11Q108.98 206.73 111.31 207.38Q113.64 208.03 115.05 208.93Q116.46 209.83 117.3 211.24Q118.14 212.65 118.14 214.85ZM129.33 222.8Q125.61 222.8 123.53 220.78Q121.45 218.75 121.45 215.08Q121.45 211.11 124.04 209.02Q126.63 206.94 131.56 206.89L137.07 206.8V205.5Q137.07 202.99 136.2 201.77Q135.32 200.55 133.33 200.55Q131.48 200.55 130.62 201.39Q129.76 202.23 129.54 204.17L122.61 203.84Q123.25 200.1 126.03 198.17Q128.81 196.24 133.62 196.24Q138.47 196.24 141.09 198.63Q143.72 201.02 143.72 205.43V214.75Q143.72 216.91 144.21 217.72Q144.69 218.54 145.83 218.54Q146.59 218.54 147.3 218.4V222Q146.7 222.14 146.23 222.26Q145.76 222.37 145.28 222.44Q144.81 222.52 144.28 222.56Q143.75 222.61 143.04 222.61Q140.53 222.61 139.33 221.38Q138.14 220.15 137.9 217.76H137.76Q134.96 222.8 129.33 222.8ZM137.07 210.47 133.66 210.52Q131.34 210.61 130.37 211.02Q129.4 211.44 128.89 212.29Q128.38 213.14 128.38 214.56Q128.38 216.39 129.22 217.27Q130.06 218.16 131.46 218.16Q133.02 218.16 134.31 217.31Q135.6 216.46 136.34 214.95Q137.07 213.45 137.07 211.77ZM163.51 222.33V188.98H170.49V222.33ZM193.61 222.33V207.96Q193.61 201.21 189.04 201.21Q186.63 201.21 185.15 203.28Q183.67 205.36 183.67 208.6V222.33H177.02V202.44Q177.02 200.38 176.96 199.07Q176.9 197.76 176.83 196.72H183.17Q183.24 197.17 183.36 199.12Q183.48 201.07 183.48 201.8H183.58Q184.92 198.87 186.96 197.54Q189 196.22 191.81 196.22Q195.88 196.22 198.06 198.73Q200.24 201.24 200.24 206.07V222.33ZM213.09 222.75Q210.15 222.75 208.57 221.15Q206.98 219.56 206.98 216.31V201.21H203.74V196.72H207.31L209.4 190.7H213.56V196.72H218.42V201.21H213.56V214.52Q213.56 216.39 214.27 217.27Q214.98 218.16 216.47 218.16Q217.26 218.16 218.7 217.83V221.95Q216.24 222.75 213.09 222.75ZM233.07 222.8Q227.29 222.8 224.19 219.38Q221.09 215.96 221.09 209.4Q221.09 203.06 224.24 199.65Q227.38 196.24 233.16 196.24Q238.67 196.24 241.59 199.9Q244.5 203.56 244.5 210.61V210.8H228.07Q228.07 214.54 229.46 216.44Q230.84 218.35 233.4 218.35Q236.92 218.35 237.85 215.3L244.12 215.84Q241.4 222.8 233.07 222.8ZM233.07 200.43Q230.72 200.43 229.46 202.06Q228.19 203.7 228.12 206.63H238.06Q237.87 203.53 236.57 201.98Q235.27 200.43 233.07 200.43ZM249.44 222.33V202.73Q249.44 200.62 249.38 199.21Q249.32 197.8 249.25 196.72H255.6Q255.67 197.14 255.79 199.31Q255.9 201.47 255.9 202.18H256Q256.97 199.48 257.73 198.38Q258.48 197.28 259.53 196.75Q260.57 196.22 262.13 196.22Q263.41 196.22 264.19 196.57V202.14Q262.58 201.78 261.35 201.78Q258.86 201.78 257.48 203.79Q256.09 205.8 256.09 209.76V222.33ZM268.21 192.1V187.2H274.86V192.1ZM268.21 222.33V196.72H274.86V222.33ZM305.91 209.5Q305.91 215.72 302.46 219.26Q299 222.8 292.9 222.8Q286.91 222.8 283.5 219.25Q280.09 215.7 280.09 209.5Q280.09 203.32 283.5 199.78Q286.91 196.24 293.04 196.24Q299.31 196.24 302.61 199.66Q305.91 203.08 305.91 209.5ZM298.96 209.5Q298.96 204.93 297.46 202.87Q295.97 200.81 293.13 200.81Q287.07 200.81 287.07 209.5Q287.07 213.78 288.55 216.02Q290.03 218.26 292.83 218.26Q298.96 218.26 298.96 209.5ZM311.1 222.33V202.73Q311.1 200.62 311.04 199.21Q310.98 197.8 310.91 196.72H317.25Q317.32 197.14 317.44 199.31Q317.56 201.47 317.56 202.18H317.65Q318.62 199.48 319.38 198.38Q320.14 197.28 321.18 196.75Q322.22 196.22 323.78 196.22Q325.06 196.22 325.84 196.57V202.14Q324.23 201.78 323 201.78Q320.52 201.78 319.13 203.79Q317.75 205.8 317.75 209.76V222.33ZM370.29 212.72Q370.29 217.62 366.66 220.21Q363.02 222.8 355.99 222.8Q349.58 222.8 345.93 220.53Q342.29 218.26 341.25 213.64L347.99 212.53Q348.68 215.18 350.67 216.37Q352.66 217.57 356.18 217.57Q363.5 217.57 363.5 213.12Q363.5 211.7 362.66 210.78Q361.82 209.85 360.29 209.24Q358.76 208.62 354.43 207.75Q350.69 206.87 349.22 206.34Q347.76 205.8 346.57 205.08Q345.39 204.36 344.56 203.34Q343.73 202.33 343.27 200.95Q342.81 199.58 342.81 197.8Q342.81 193.28 346.21 190.88Q349.6 188.48 356.09 188.48Q362.29 188.48 365.4 190.42Q368.52 192.36 369.41 196.83L362.64 197.76Q362.12 195.6 360.53 194.51Q358.93 193.43 355.95 193.43Q349.6 193.43 349.6 197.4Q349.6 198.7 350.28 199.53Q350.95 200.36 352.28 200.94Q353.6 201.52 357.65 202.4Q362.46 203.41 364.53 204.28Q366.6 205.14 367.8 206.29Q369.01 207.44 369.65 209.04Q370.29 210.63 370.29 212.72ZM375.38 222.33V215.11H382.22V222.33ZM412.28 222.33 409.32 213.81H396.61L393.65 222.33H386.67L398.83 188.98H407.07L419.19 222.33ZM402.95 194.11 402.81 194.63Q402.57 195.48 402.24 196.57Q401.91 197.66 398.17 208.55H407.76L404.47 198.96L403.45 195.74ZM423.66 222.33V215.11H430.5V222.33Z"/><path fill="#000" d="M31.39 256.03Q31.39 257.7 30.15 258.58Q28.91 259.46 26.52 259.46Q24.34 259.46 23.1 258.69Q21.85 257.92 21.5 256.35L23.8 255.97Q24.03 256.87 24.71 257.28Q25.38 257.68 26.58 257.68Q29.07 257.68 29.07 256.17Q29.07 255.68 28.79 255.37Q28.5 255.06 27.98 254.85Q27.46 254.64 25.99 254.34Q24.72 254.04 24.22 253.86Q23.72 253.68 23.31 253.43Q22.91 253.19 22.63 252.84Q22.35 252.49 22.19 252.03Q22.03 251.56 22.03 250.95Q22.03 249.42 23.19 248.6Q24.34 247.78 26.55 247.78Q28.66 247.78 29.72 248.44Q30.78 249.1 31.09 250.62L28.78 250.94Q28.61 250.21 28.06 249.83Q27.52 249.46 26.5 249.46Q24.34 249.46 24.34 250.82Q24.34 251.26 24.57 251.54Q24.8 251.83 25.25 252.02Q25.71 252.22 27.08 252.52Q28.72 252.86 29.42 253.16Q30.13 253.45 30.54 253.84Q30.95 254.23 31.17 254.78Q31.39 255.32 31.39 256.03ZM37.47 259.46Q35.51 259.46 34.45 258.3Q33.4 257.14 33.4 254.9Q33.4 252.74 34.47 251.58Q35.54 250.42 37.51 250.42Q39.38 250.42 40.37 251.67Q41.37 252.91 41.37 255.31V255.38H35.77Q35.77 256.65 36.24 257.3Q36.72 257.95 37.59 257.95Q38.79 257.95 39.1 256.91L41.24 257.1Q40.31 259.46 37.47 259.46ZM37.47 251.85Q36.68 251.85 36.24 252.41Q35.81 252.96 35.79 253.96H39.17Q39.11 252.9 38.67 252.38Q38.22 251.85 37.47 251.85ZM43.8 259.3V252.63Q43.8 251.91 43.78 251.43Q43.76 250.95 43.74 250.58H45.9Q45.92 250.73 45.96 251.47Q46 252.2 46 252.45H46.03Q46.36 251.53 46.62 251.15Q46.88 250.78 47.23 250.6Q47.59 250.42 48.12 250.42Q48.56 250.42 48.82 250.54V252.43Q48.27 252.31 47.85 252.31Q47.01 252.31 46.54 252.99Q46.07 253.68 46.07 255.02V259.3ZM55.68 259.3H52.97L49.86 250.58H52.25L53.77 255.46Q53.89 255.86 54.34 257.47Q54.42 257.14 54.67 256.31Q54.92 255.48 56.53 250.58H58.9ZM60.84 249.01V247.35H63.11V249.01ZM60.84 259.3V250.58H63.11V259.3ZM69.78 259.46Q67.8 259.46 66.72 258.28Q65.64 257.1 65.64 254.99Q65.64 252.83 66.73 251.63Q67.81 250.42 69.81 250.42Q71.35 250.42 72.36 251.2Q73.37 251.97 73.62 253.33L71.34 253.44Q71.25 252.78 70.86 252.38Q70.47 251.98 69.76 251.98Q68.02 251.98 68.02 254.9Q68.02 257.92 69.8 257.92Q70.44 257.92 70.88 257.51Q71.31 257.1 71.42 256.3L73.69 256.4Q73.57 257.3 73.05 258Q72.53 258.7 71.68 259.08Q70.84 259.46 69.78 259.46ZM76.04 249.01V247.35H78.31V249.01ZM76.04 259.3V250.58H78.31V259.3ZM89.63 254.94Q89.63 257.05 88.46 258.26Q87.28 259.46 85.2 259.46Q83.16 259.46 82 258.26Q80.84 257.05 80.84 254.94Q80.84 252.83 82 251.63Q83.16 250.42 85.25 250.42Q87.38 250.42 88.51 251.59Q89.63 252.75 89.63 254.94ZM87.26 254.94Q87.26 253.38 86.76 252.68Q86.25 251.98 85.28 251.98Q83.22 251.98 83.22 254.94Q83.22 256.39 83.72 257.16Q84.23 257.92 85.18 257.92Q87.26 257.92 87.26 254.94ZM103.1 259.3Q103.07 259.18 103.03 258.69Q102.98 258.21 102.98 257.88H102.95Q102.22 259.46 100.16 259.46Q98.64 259.46 97.81 258.28Q96.98 257.09 96.98 254.95Q96.98 252.78 97.85 251.6Q98.73 250.42 100.33 250.42Q101.26 250.42 101.93 250.81Q102.6 251.2 102.97 251.96H102.98L102.97 250.53V247.35H105.23V257.4Q105.23 258.21 105.29 259.3ZM103 254.9Q103 253.49 102.53 252.72Q102.05 251.96 101.14 251.96Q100.23 251.96 99.78 252.7Q99.34 253.44 99.34 254.95Q99.34 257.92 101.12 257.92Q102.01 257.92 102.51 257.13Q103 256.35 103 254.9ZM111.82 259.46Q109.86 259.46 108.8 258.3Q107.75 257.14 107.75 254.9Q107.75 252.74 108.82 251.58Q109.89 250.42 111.86 250.42Q113.73 250.42 114.72 251.67Q115.72 252.91 115.72 255.31V255.38H110.12Q110.12 256.65 110.59 257.3Q111.07 257.95 111.94 257.95Q113.14 257.95 113.45 256.91L115.59 257.1Q114.66 259.46 111.82 259.46ZM111.82 251.85Q111.03 251.85 110.59 252.41Q110.16 252.96 110.14 253.96H113.52Q113.46 252.9 113.02 252.38Q112.57 251.85 111.82 251.85ZM131.43 259.3 130.43 256.4H126.1L125.09 259.3H122.72L126.86 247.95H129.66L133.79 259.3ZM128.26 249.7 128.21 249.88Q128.13 250.17 128.02 250.54Q127.9 250.91 126.63 254.61H129.89L128.77 251.35L128.43 250.25ZM136.09 259.3V247.35H138.36V259.3ZM141.4 249.01V247.35H143.66V249.01ZM141.4 259.3V250.58H143.66V259.3ZM151.84 259.3V254.41Q151.84 252.12 150.51 252.12Q149.83 252.12 149.4 252.82Q148.97 253.52 148.97 254.63V259.3H146.7V252.53Q146.7 251.83 146.68 251.39Q146.66 250.94 146.64 250.58H148.8Q148.82 250.74 148.86 251.4Q148.9 252.07 148.9 252.32H148.94Q149.35 251.32 149.98 250.87Q150.6 250.42 151.47 250.42Q153.47 250.42 153.9 252.32H153.95Q154.39 251.3 155.01 250.86Q155.63 250.42 156.59 250.42Q157.86 250.42 158.53 251.28Q159.2 252.15 159.2 253.77V259.3H156.95V254.41Q156.95 252.12 155.63 252.12Q154.97 252.12 154.55 252.76Q154.12 253.4 154.08 254.52V259.3ZM165.67 259.46Q163.7 259.46 162.64 258.3Q161.59 257.14 161.59 254.9Q161.59 252.74 162.66 251.58Q163.73 250.42 165.7 250.42Q167.58 250.42 168.57 251.67Q169.56 252.91 169.56 255.31V255.38H163.97Q163.97 256.65 164.44 257.3Q164.91 257.95 165.78 257.95Q166.98 257.95 167.29 256.91L169.43 257.1Q168.5 259.46 165.67 259.46ZM165.67 251.85Q164.87 251.85 164.44 252.41Q164.01 252.96 163.98 253.96H167.37Q167.3 252.9 166.86 252.38Q166.42 251.85 165.67 251.85ZM177.64 259.3V254.41Q177.64 252.12 176.09 252.12Q175.27 252.12 174.76 252.82Q174.26 253.53 174.26 254.63V259.3H171.99V252.53Q171.99 251.83 171.97 251.39Q171.95 250.94 171.93 250.58H174.09Q174.11 250.74 174.15 251.4Q174.19 252.07 174.19 252.32H174.23Q174.69 251.32 175.38 250.87Q176.07 250.42 177.03 250.42Q178.42 250.42 179.16 251.27Q179.9 252.12 179.9 253.77V259.3ZM185.03 259.45Q184.03 259.45 183.49 258.9Q182.95 258.36 182.95 257.26V252.12H181.84V250.58H183.06L183.77 248.54H185.19V250.58H186.84V252.12H185.19V256.64Q185.19 257.28 185.43 257.58Q185.67 257.88 186.18 257.88Q186.44 257.88 186.94 257.77V259.17Q186.1 259.45 185.03 259.45ZM191.02 259.46Q189.76 259.46 189.05 258.78Q188.34 258.09 188.34 256.84Q188.34 255.48 189.22 254.77Q190.11 254.07 191.78 254.05L193.66 254.02V253.57Q193.66 252.72 193.36 252.3Q193.06 251.89 192.39 251.89Q191.76 251.89 191.46 252.18Q191.17 252.46 191.1 253.12L188.74 253.01Q188.95 251.74 189.9 251.08Q190.85 250.42 192.48 250.42Q194.13 250.42 195.03 251.24Q195.92 252.05 195.92 253.55V256.72Q195.92 257.46 196.09 257.74Q196.25 258.01 196.64 258.01Q196.9 258.01 197.14 257.97V259.19Q196.94 259.24 196.78 259.28Q196.62 259.32 196.46 259.34Q196.29 259.37 196.11 259.38Q195.93 259.4 195.69 259.4Q194.84 259.4 194.43 258.98Q194.02 258.56 193.94 257.75H193.89Q192.94 259.46 191.02 259.46ZM193.66 255.27 192.5 255.28Q191.71 255.31 191.38 255.46Q191.05 255.6 190.88 255.89Q190.7 256.18 190.7 256.66Q190.7 257.28 190.99 257.58Q191.27 257.88 191.75 257.88Q192.28 257.88 192.72 257.59Q193.16 257.3 193.41 256.79Q193.66 256.28 193.66 255.71ZM202.54 259.46Q200.56 259.46 199.48 258.28Q198.4 257.1 198.4 254.99Q198.4 252.83 199.49 251.63Q200.58 250.42 202.57 250.42Q204.11 250.42 205.12 251.2Q206.13 251.97 206.39 253.33L204.1 253.44Q204.01 252.78 203.62 252.38Q203.23 251.98 202.53 251.98Q200.78 251.98 200.78 254.9Q200.78 257.92 202.56 257.92Q203.2 257.92 203.64 257.51Q204.07 257.1 204.18 256.3L206.45 256.4Q206.33 257.3 205.81 258Q205.29 258.7 204.44 259.08Q203.6 259.46 202.54 259.46ZM208.81 249.01V247.35H211.07V249.01ZM208.81 259.3V250.58H211.07V259.3ZM222.39 254.94Q222.39 257.05 221.22 258.26Q220.04 259.46 217.96 259.46Q215.92 259.46 214.76 258.26Q213.6 257.05 213.6 254.94Q213.6 252.83 214.76 251.63Q215.92 250.42 218.01 250.42Q220.15 250.42 221.27 251.59Q222.39 252.75 222.39 254.94ZM220.02 254.94Q220.02 253.38 219.52 252.68Q219.01 251.98 218.04 251.98Q215.98 251.98 215.98 254.94Q215.98 256.39 216.48 257.16Q216.99 257.92 217.94 257.92Q220.02 257.92 220.02 254.94ZM216.7 249.77V249.52L218.74 247.2H220.81V247.55L218.07 249.77ZM230.56 259.3V254.41Q230.56 252.12 229 252.12Q228.18 252.12 227.68 252.82Q227.17 253.53 227.17 254.63V259.3H224.91V252.53Q224.91 251.83 224.89 251.39Q224.87 250.94 224.85 250.58H227.01Q227.03 250.74 227.07 251.4Q227.11 252.07 227.11 252.32H227.14Q227.6 251.32 228.29 250.87Q228.99 250.42 229.95 250.42Q231.33 250.42 232.07 251.27Q232.82 252.12 232.82 253.77V259.3ZM243.03 259.46Q241.76 259.46 241.06 258.78Q240.35 258.09 240.35 256.84Q240.35 255.48 241.23 254.77Q242.11 254.07 243.79 254.05L245.66 254.02V253.57Q245.66 252.72 245.37 252.3Q245.07 251.89 244.39 251.89Q243.76 251.89 243.47 252.18Q243.17 252.46 243.1 253.12L240.74 253.01Q240.96 251.74 241.91 251.08Q242.85 250.42 244.49 250.42Q246.14 250.42 247.03 251.24Q247.93 252.05 247.93 253.55V256.72Q247.93 257.46 248.09 257.74Q248.26 258.01 248.65 258.01Q248.9 258.01 249.15 257.97V259.19Q248.94 259.24 248.78 259.28Q248.62 259.32 248.46 259.34Q248.3 259.37 248.12 259.38Q247.94 259.4 247.7 259.4Q246.84 259.4 246.43 258.98Q246.03 258.56 245.95 257.75H245.9Q244.95 259.46 243.03 259.46ZM245.66 255.27 244.5 255.28Q243.71 255.31 243.38 255.46Q243.05 255.6 242.88 255.89Q242.71 256.18 242.71 256.66Q242.71 257.28 242.99 257.58Q243.28 257.88 243.76 257.88Q244.29 257.88 244.73 257.59Q245.17 257.3 245.42 256.79Q245.66 256.28 245.66 255.71ZM259.87 262.8Q258.27 262.8 257.3 262.19Q256.33 261.58 256.11 260.46L258.37 260.19Q258.49 260.71 258.89 261.01Q259.29 261.31 259.93 261.31Q260.88 261.31 261.31 260.73Q261.75 260.15 261.75 259V258.55L261.76 257.68H261.75Q261 259.29 258.94 259.29Q257.42 259.29 256.58 258.14Q255.74 257 255.74 254.87Q255.74 252.74 256.6 251.58Q257.47 250.42 259.11 250.42Q261.01 250.42 261.75 251.99H261.79Q261.79 251.7 261.82 251.22Q261.86 250.74 261.9 250.58H264.04Q263.99 251.45 263.99 252.6V259.04Q263.99 260.9 262.94 261.85Q261.88 262.8 259.87 262.8ZM261.76 254.82Q261.76 253.48 261.28 252.72Q260.8 251.97 259.92 251.97Q258.1 251.97 258.1 254.87Q258.1 257.72 259.9 257.72Q260.8 257.72 261.28 256.96Q261.76 256.21 261.76 254.82ZM267.02 259.3V252.63Q267.02 251.91 267 251.43Q266.98 250.95 266.95 250.58H269.11Q269.14 250.73 269.18 251.47Q269.22 252.2 269.22 252.45H269.25Q269.58 251.53 269.84 251.15Q270.1 250.78 270.45 250.6Q270.81 250.42 271.34 250.42Q271.77 250.42 272.04 250.54V252.43Q271.49 252.31 271.07 252.31Q270.23 252.31 269.75 252.99Q269.28 253.68 269.28 255.02V259.3ZM276.17 259.46Q274.91 259.46 274.2 258.78Q273.49 258.09 273.49 256.84Q273.49 255.48 274.37 254.77Q275.26 254.07 276.93 254.05L278.81 254.02V253.57Q278.81 252.72 278.51 252.3Q278.21 251.89 277.54 251.89Q276.91 251.89 276.61 252.18Q276.32 252.46 276.25 253.12L273.89 253.01Q274.1 251.74 275.05 251.08Q276 250.42 277.63 250.42Q279.29 250.42 280.18 251.24Q281.07 252.05 281.07 253.55V256.72Q281.07 257.46 281.24 257.74Q281.4 258.01 281.79 258.01Q282.05 258.01 282.29 257.97V259.19Q282.09 259.24 281.93 259.28Q281.77 259.32 281.61 259.34Q281.44 259.37 281.26 259.38Q281.08 259.4 280.84 259.4Q279.99 259.4 279.58 258.98Q279.17 258.56 279.09 257.75H279.04Q278.09 259.46 276.17 259.46ZM278.81 255.27 277.65 255.28Q276.86 255.31 276.53 255.46Q276.2 255.6 276.03 255.89Q275.85 256.18 275.85 256.66Q275.85 257.28 276.14 257.58Q276.42 257.88 276.9 257.88Q277.43 257.88 277.87 257.59Q278.31 257.3 278.56 256.79Q278.81 256.28 278.81 255.71ZM289.71 259.3V254.41Q289.71 252.12 288.15 252.12Q287.33 252.12 286.83 252.82Q286.32 253.53 286.32 254.63V259.3H284.06V252.53Q284.06 251.83 284.04 251.39Q284.02 250.94 283.99 250.58H286.15Q286.18 250.74 286.22 251.4Q286.26 252.07 286.26 252.32H286.29Q286.75 251.32 287.44 250.87Q288.14 250.42 289.09 250.42Q290.48 250.42 291.22 251.27Q291.96 252.12 291.96 253.77V259.3ZM300.51 259.3Q300.47 259.18 300.43 258.69Q300.39 258.21 300.39 257.88H300.35Q299.62 259.46 297.57 259.46Q296.04 259.46 295.21 258.28Q294.38 257.09 294.38 254.95Q294.38 252.78 295.26 251.6Q296.13 250.42 297.73 250.42Q298.66 250.42 299.33 250.81Q300.01 251.2 300.37 251.96H300.39L300.37 250.53V247.35H302.63V257.4Q302.63 258.21 302.7 259.3ZM300.4 254.9Q300.4 253.49 299.93 252.72Q299.46 251.96 298.54 251.96Q297.63 251.96 297.19 252.7Q296.74 253.44 296.74 254.95Q296.74 257.92 298.52 257.92Q299.42 257.92 299.91 257.13Q300.4 256.35 300.4 254.9ZM309.23 259.46Q307.26 259.46 306.21 258.3Q305.15 257.14 305.15 254.9Q305.15 252.74 306.22 251.58Q307.29 250.42 309.26 250.42Q311.14 250.42 312.13 251.67Q313.12 252.91 313.12 255.31V255.38H307.53Q307.53 256.65 308 257.3Q308.47 257.95 309.34 257.95Q310.54 257.95 310.86 256.91L312.99 257.1Q312.06 259.46 309.23 259.46ZM309.23 251.85Q308.43 251.85 308 252.41Q307.57 252.96 307.54 253.96H310.93Q310.86 252.9 310.42 252.38Q309.98 251.85 309.23 251.85ZM322.9 256.76Q322.9 258.02 321.87 258.74Q320.83 259.46 319 259.46Q317.21 259.46 316.25 258.9Q315.3 258.33 314.98 257.13L316.97 256.83Q317.14 257.45 317.56 257.71Q317.97 257.97 319 257.97Q319.96 257.97 320.39 257.72Q320.83 257.48 320.83 256.97Q320.83 256.55 320.48 256.3Q320.13 256.06 319.29 255.89Q317.37 255.51 316.7 255.18Q316.03 254.85 315.68 254.34Q315.33 253.82 315.33 253.06Q315.33 251.81 316.29 251.11Q317.26 250.42 319.02 250.42Q320.58 250.42 321.52 251.02Q322.47 251.62 322.7 252.77L320.7 252.98Q320.6 252.45 320.22 252.18Q319.84 251.92 319.02 251.92Q318.22 251.92 317.81 252.13Q317.41 252.33 317.41 252.82Q317.41 253.2 317.72 253.42Q318.03 253.64 318.76 253.78Q319.79 253.99 320.58 254.21Q321.37 254.44 321.85 254.74Q322.33 255.05 322.62 255.53Q322.9 256.01 322.9 256.76ZM334.39 259.46Q332.41 259.46 331.33 258.28Q330.25 257.1 330.25 254.99Q330.25 252.83 331.34 251.63Q332.43 250.42 334.43 250.42Q335.96 250.42 336.97 251.2Q337.98 251.97 338.24 253.33L335.96 253.44Q335.86 252.78 335.47 252.38Q335.09 251.98 334.38 251.98Q332.63 251.98 332.63 254.9Q332.63 257.92 334.41 257.92Q335.05 257.92 335.49 257.51Q335.92 257.1 336.03 256.3L338.3 256.4Q338.18 257.3 337.66 258Q337.14 258.7 336.29 259.08Q335.45 259.46 334.39 259.46ZM348.94 254.94Q348.94 257.05 347.76 258.26Q346.59 259.46 344.51 259.46Q342.47 259.46 341.31 258.26Q340.15 257.05 340.15 254.94Q340.15 252.83 341.31 251.63Q342.47 250.42 344.56 250.42Q346.69 250.42 347.82 251.59Q348.94 252.75 348.94 254.94ZM346.57 254.94Q346.57 253.38 346.06 252.68Q345.56 251.98 344.59 251.98Q342.53 251.98 342.53 254.94Q342.53 256.39 343.03 257.16Q343.53 257.92 344.48 257.92Q346.57 257.92 346.57 254.94ZM356.59 259.3V254.41Q356.59 252.12 355.27 252.12Q354.58 252.12 354.15 252.82Q353.72 253.52 353.72 254.63V259.3H351.46V252.53Q351.46 251.83 351.44 251.39Q351.42 250.94 351.39 250.58H353.55Q353.58 250.74 353.62 251.4Q353.66 252.07 353.66 252.32H353.69Q354.11 251.32 354.73 250.87Q355.36 250.42 356.23 250.42Q358.23 250.42 358.65 252.32H358.7Q359.14 251.3 359.76 250.86Q360.38 250.42 361.34 250.42Q362.62 250.42 363.29 251.28Q363.95 252.15 363.95 253.77V259.3H361.71V254.41Q361.71 252.12 360.38 252.12Q359.72 252.12 359.3 252.76Q358.88 253.4 358.84 254.52V259.3ZM368.99 250.58V255.48Q368.99 257.77 370.53 257.77Q371.35 257.77 371.86 257.07Q372.36 256.36 372.36 255.26V250.58H374.63V257.35Q374.63 258.46 374.69 259.3H372.53Q372.43 258.14 372.43 257.57H372.39Q371.94 258.56 371.25 259.01Q370.55 259.46 369.59 259.46Q368.2 259.46 367.46 258.61Q366.72 257.76 366.72 256.12V250.58ZM383.3 259.3V254.41Q383.3 252.12 381.74 252.12Q380.92 252.12 380.42 252.82Q379.91 253.53 379.91 254.63V259.3H377.65V252.53Q377.65 251.83 377.63 251.39Q377.61 250.94 377.59 250.58H379.75Q379.77 250.74 379.81 251.4Q379.85 252.07 379.85 252.32H379.88Q380.34 251.32 381.03 250.87Q381.73 250.42 382.69 250.42Q384.07 250.42 384.81 251.27Q385.55 252.12 385.55 253.77V259.3ZM388.45 249.01V247.35H390.71V249.01ZM388.45 259.3V250.58H390.71V259.3ZM399.4 259.3Q399.37 259.18 399.33 258.69Q399.28 258.21 399.28 257.88H399.25Q398.52 259.46 396.46 259.46Q394.94 259.46 394.11 258.28Q393.28 257.09 393.28 254.95Q393.28 252.78 394.15 251.6Q395.03 250.42 396.63 250.42Q397.56 250.42 398.23 250.81Q398.9 251.2 399.27 251.96H399.28L399.27 250.53V247.35H401.53V257.4Q401.53 258.21 401.6 259.3ZM399.3 254.9Q399.3 253.49 398.83 252.72Q398.36 251.96 397.44 251.96Q396.53 251.96 396.08 252.7Q395.64 253.44 395.64 254.95Q395.64 257.92 397.42 257.92Q398.32 257.92 398.81 257.13Q399.3 256.35 399.3 254.9ZM406.57 259.46Q405.3 259.46 404.6 258.78Q403.89 258.09 403.89 256.84Q403.89 255.48 404.77 254.77Q405.65 254.07 407.33 254.05L409.2 254.02V253.57Q409.2 252.72 408.91 252.3Q408.61 251.89 407.93 251.89Q407.3 251.89 407.01 252.18Q406.71 252.46 406.64 253.12L404.28 253.01Q404.5 251.74 405.45 251.08Q406.39 250.42 408.03 250.42Q409.68 250.42 410.57 251.24Q411.47 252.05 411.47 253.55V256.72Q411.47 257.46 411.63 257.74Q411.8 258.01 412.19 258.01Q412.44 258.01 412.69 257.97V259.19Q412.48 259.24 412.32 259.28Q412.16 259.32 412 259.34Q411.84 259.37 411.66 259.38Q411.48 259.4 411.24 259.4Q410.38 259.4 409.97 258.98Q409.57 258.56 409.49 257.75H409.44Q408.49 259.46 406.57 259.46ZM409.2 255.27 408.04 255.28Q407.25 255.31 406.92 255.46Q406.59 255.6 406.42 255.89Q406.25 256.18 406.25 256.66Q406.25 257.28 406.53 257.58Q406.82 257.88 407.3 257.88Q407.83 257.88 408.27 257.59Q408.71 257.3 408.96 256.79Q409.2 256.28 409.2 255.71ZM420.1 259.3Q420.07 259.18 420.03 258.69Q419.98 258.21 419.98 257.88H419.95Q419.22 259.46 417.16 259.46Q415.64 259.46 414.81 258.28Q413.98 257.09 413.98 254.95Q413.98 252.78 414.85 251.6Q415.73 250.42 417.33 250.42Q418.26 250.42 418.93 250.81Q419.6 251.2 419.96 251.96H419.98L419.96 250.53V247.35H422.23V257.4Q422.23 258.21 422.29 259.3ZM420 254.9Q420 253.49 419.53 252.72Q419.05 251.96 418.14 251.96Q417.23 251.96 416.78 252.7Q416.34 253.44 416.34 254.95Q416.34 257.92 418.12 257.92Q419.01 257.92 419.51 257.13Q420 256.35 420 254.9ZM428.82 259.46Q426.86 259.46 425.8 258.3Q424.75 257.14 424.75 254.9Q424.75 252.74 425.82 251.58Q426.89 250.42 428.86 250.42Q430.73 250.42 431.72 251.67Q432.72 252.91 432.72 255.31V255.38H427.12Q427.12 256.65 427.59 257.3Q428.07 257.95 428.94 257.95Q430.14 257.95 430.45 256.91L432.59 257.1Q431.66 259.46 428.82 259.46ZM428.82 251.85Q428.03 251.85 427.59 252.41Q427.16 252.96 427.14 253.96H430.52Q430.46 252.9 430.02 252.38Q429.57 251.85 428.82 251.85ZM442.5 256.76Q442.5 258.02 441.46 258.74Q440.43 259.46 438.6 259.46Q436.8 259.46 435.85 258.9Q434.89 258.33 434.58 257.13L436.57 256.83Q436.74 257.45 437.15 257.71Q437.57 257.97 438.6 257.97Q439.55 257.97 439.99 257.72Q440.42 257.48 440.42 256.97Q440.42 256.55 440.07 256.3Q439.72 256.06 438.88 255.89Q436.96 255.51 436.3 255.18Q435.63 254.85 435.28 254.34Q434.93 253.82 434.93 253.06Q434.93 251.81 435.89 251.11Q436.85 250.42 438.62 250.42Q440.17 250.42 441.12 251.02Q442.06 251.62 442.3 252.77L440.29 252.98Q440.2 252.45 439.82 252.18Q439.44 251.92 438.62 251.92Q437.81 251.92 437.41 252.13Q437 252.33 437 252.82Q437 253.2 437.31 253.42Q437.62 253.64 438.36 253.78Q439.38 253.99 440.18 254.21Q440.97 254.44 441.45 254.74Q441.93 255.05 442.21 255.53Q442.5 256.01 442.5 256.76Z"/></svg>
+    <div><h1>Capacitaciones</h1><small id="upd">Cargando…</small></div>
+  </div>
+  <button class="btn" id="btnRef">↻ Actualizar</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-t="caps" class="on">Capacitaciones</button>
+  <button data-t="dash">Dashboard</button>
+  <button data-t="kanban">Kanban</button>
+  <button data-t="regs">Registros</button>
+</nav>
+
+<main>
+  <div id="avisos"></div>
+  <div class="filters">
+    <input id="fPer" placeholder="Filtrar por persona (ej. 'mar' encuentra 'Martínez')">
+    <select id="fSrv"><option value="">Todos los servicios</option></select>
+    <span class="chip-f" id="fInfo"></span>
+  </div>
+
+  <section class="tab on" id="t-caps"><div class="grid" id="capsGrid"></div></section>
+
+  <section class="tab" id="t-dash">
+    <div class="stats" id="dStats"></div>
+    <div class="two">
+      <div class="card"><h4>Aprobación por capacitación</h4><div class="bars" id="dAprob"></div></div>
+      <div class="card"><h4 id="dSrvT">Participación por servicio</h4><div class="bars" id="dSrv"></div></div>
+    </div>
+    <div class="two">
+      <div class="card"><h4>Respuestas por mes</h4><div class="bars" id="dMes"></div></div>
+      <div class="card"><h4 id="dPendT">Personas con capacitaciones pendientes</h4><div id="dPend" style="max-height:420px;overflow-y:auto"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-kanban"><div class="kanban" id="kb"></div></section>
+
+  <section class="tab" id="t-regs">
+    <div class="card">
+      <div class="filters" style="margin-bottom:10px">
+        <select id="fCap"><option value="">Todas las capacitaciones</option></select>
+        <select id="fRes">
+          <option value="">Todos los resultados</option>
+          <option value="Aprobó">Aprobó</option>
+          <option value="No aprobó">No aprobó</option>
+          <option value="Constancia recibida">Recibió y leyó</option>
+        </select>
+        <button class="btn primary" id="btnCsv">Descargar CSV</button>
+      </div>
+      <div class="table-wrap" id="regs"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ═══════════════ CONFIGURACIÓN ═══════════════
+// Cada planilla debe estar compartida: Compartir → "Cualquier persona con el enlace" → Lector.
+// planilla: link de la planilla copiado de la barra del navegador.
+// hoja: nombre de la pestaña (opcional; si no se pone, usa la pestaña del link).
+
+// Listado de personal (opcional). Columnas: Nombre, Servicio.
+// Con este listado se calculan los % de cumplimiento y quién falta.
+const PERSONAL = { planilla:'', hoja:'' };
+
+// tipo: 'evaluacion' o 'constancia'
+// fecha: inicio programado (AAAA-MM-DD) · cierre: fecha límite para responder
+// material: link al material enviado · formulario: link del Google Form
+// minimo: % para aprobar · clave: respuestas correctas en orden
+//   (si el Form es cuestionario con puntuación, no hace falta clave: se lee la columna "Puntuación")
+// estado (opcional): forzar 'programada' | 'proceso' | 'realizada' | 'no_realizada'
+const CAPACITACIONES = [
+  { id:'lup01-higiene', nombre:'LUP 01 · Higiene Personal', tipo:'evaluacion',
+    fecha:'', cierre:'', minimo:65, material:'', formulario:'',
+    planilla:'https://docs.google.com/spreadsheets/d/1atmgWzPAJSVofbo70jbvL__PQg8GsonhWzrB81AX3y0/edit?gid=69563653#gid=69563653' }
+];
+
+// Unificación de servicios: el personal escribe el servicio a mano ("Lagomaggiore", "Hosp. Lagomagiore"…).
+// Si el texto contiene alguna de las claves, se agrupa bajo ese nombre. Se revisa en orden.
+// Para sumar variantes nuevas, agregá la clave a la lista (en minúsculas, sin tildes).
+const SERVICIOS = [
+  { n:'Hospital El Carmen',     c:['carmen','camen'] },
+  { n:'Hospital Central',       c:['central'] },
+  { n:'Hospital Lagomaggiore',  c:['lago','laggo','banco de leche'] },
+  { n:'Hospital Schestakow',    c:['sche','shest','chest'] },
+  { n:'Hospital Saporiti',      c:['saporit'] },
+  { n:'Hospital Lencinas',      c:['lencinas'] },
+  { n:'Hospital Fleming',       c:['fleming'] },
+  { n:'San Felipe',             c:['san felipe','sanfelipe','s.felipe','san felioe'] },
+  { n:'Almafuerte (Cacheuta)',  c:['almafuerte','alma fuerte','cacheuta','cachueta'] },
+  { n:'Planta Alpatacal',       c:['alpatacal','apatacal'] },
+  { n:'Planta Las Heras',       c:['las heras','lasheras'] },
+  { n:'Planta Guaymallén',      c:['guaymallen'] },
+  { n:'Planta San Rafael',      c:['planta san rafael','psr'] },
+  { n:'Administrativo',         c:['administrativo'] }
+];
+
+// ═══════════════ LÓGICA ═══════════════
+const ESTADOS = [
+  { k:'programada',   t:'Programada',   c:'#2b5f9e' },
+  { k:'proceso',      t:'En proceso',   c:'#d9a400' },
+  { k:'realizada',    t:'Realizada',    c:'#0b7a3b' },
+  { k:'no_realizada', t:'No realizada', c:'#b4442f' }
+];
+const $ = id => document.getElementById(id);
+const DATA = {};          // id → {filas, error}
+let PADRON = null;        // [{nombre, servicio, k}]
+let MANUAL = {};
+try { MANUAL = JSON.parse(localStorage.getItem('capclisa_estado') || '{}'); } catch(e) {}
+
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+function servicioDe(txt){
+  const t = norm(txt); if (!t) return 'Sin identificar';
+  const s = SERVICIOS.find(x => x.c.some(k => t.includes(k)));
+  return s ? s.n : 'Sin identificar';
+}
+const claveNombre = s => norm(s).replace(/[^a-z ]/g,'').split(' ').filter(Boolean).sort().join(' ');
+const fmtPct = v => v === null || v === undefined ? '—' : v + '%';
+const fmtFecha = s => { if (!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };
+const hoyISO = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+function parseCSV(t){
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++){
+    const c = t[i];
+    if (q){ if (c === '"'){ if (t[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ','){ row.push(f); f = ''; }
+    else if (c === '\n'){ row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function fechaNum(s){
+  const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s || '');
+  return m ? new Date(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0)).getTime() : 0;
+}
+async function leerHoja(link, hoja){
+  const m = /\/d\/([a-zA-Z0-9-_]{20,})/.exec(link || '');
+  if (!m) throw new Error('sin planilla');
+  const g = /[#&?]gid=(\d+)/.exec(link);
+  const donde = hoja ? 'sheet=' + encodeURIComponent(hoja) : g ? 'gid=' + g[1] : 'sheet=' + encodeURIComponent('Respuestas de formulario 1');
+  const url = `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&headers=1&${donde}&_=${Date.now()}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return parseCSV(await r.text());
+}
+
+async function cargarCap(cap){
+  const rows = await leerHoja(cap.planilla, cap.hoja);
+  if (rows.length < 2) return [];
+  const h = rows[0].map(norm);
+  const iF = h.findIndex(x => /marca|fecha|timestamp/.test(x));
+  const iN = h.findIndex(x => /nombre|apellido/.test(x));
+  const iS = h.findIndex(x => /servicio|sector/.test(x));
+  const iP = h.findIndex(x => /^puntuacion|^score|^puntaje/.test(x));
+  const iE = h.findIndex(x => /correo|email|mail/.test(x));
+  const skip = new Set([iF, iN, iS, iP, iE]);
+  const qcols = h.map((_, i) => i).filter(i => !skip.has(i));
+  return rows.slice(1).map(r => {
+    const f = { cap: cap.id, fecha: r[iF] || '', nombre: (r[iN] || '').trim().replace(/\s+/g,' '), srvOrig: (r[iS] || '').trim() };
+    f.servicio = servicioDe(f.srvOrig); f.k = claveNombre(f.nombre); f.t = fechaNum(f.fecha);
+    if (cap.tipo === 'evaluacion'){
+      let p = null;
+      if (iP >= 0){
+        const m = /([\d.,]+)\s*\/\s*([\d.,]+)/.exec(r[iP] || '');
+        if (m) p = Math.round(parseFloat(m[1].replace(',','.')) / parseFloat(m[2].replace(',','.')) * 100);
+      }
+      if (p === null && cap.clave && cap.clave.length){
+        let ok = 0; cap.clave.forEach((c, i) => { if (norm(r[qcols[i]]) === norm(c)) ok++; });
+        p = Math.round(ok / cap.clave.length * 100);
+      }
+      f.pct = p;
+      f.estado = p === null ? 'Sin clave' : (p >= (cap.minimo ?? 70) ? 'Aprobó' : 'No aprobó');
+    } else { f.pct = null; f.estado = 'Constancia recibida'; }
+    return f;
+  }).filter(f => f.nombre || f.servicio).sort((a, b) => b.t - a.t);
+}
+
+async function cargarTodo(){
+  $('upd').textContent = 'Cargando planillas…';
+  const tareas = CAPACITACIONES.map(async c => {
+    try { DATA[c.id] = { filas: await cargarCap(c) }; }
+    catch(e){ DATA[c.id] = { filas: [], error: e.message === 'sin planilla' ? 'Sin planilla cargada' : 'No se pudo leer la planilla' }; }
+  });
+  tareas.push((async () => {
+    if (!PERSONAL.planilla){ PADRON = null; return; }
+    try {
+      const rows = await leerHoja(PERSONAL.planilla, PERSONAL.hoja);
+      const h = rows[0].map(norm);
+      const iN = h.findIndex(x => /nombre|apellido/.test(x)), iS = h.findIndex(x => /servicio|sector/.test(x));
+      PADRON = rows.slice(1).map(r => ({ nombre: (r[iN]||'').trim(), servicio: servicioDe(r[iS]), k: claveNombre(r[iN]) })).filter(p => p.k);
+    } catch(e){ PADRON = null; }
+  })());
+  await Promise.all(tareas);
+  $('upd').textContent = 'Actualizado: ' + new Date().toLocaleString('es-AR');
+  armarFiltros(); render();
+}
+
+// ── filtros ──
+function filtro(){ return { per: norm($('fPer').value).split(' ').filter(Boolean), srv: $('fSrv').value }; }
+const pasaPer = (nombre, F) => F.per.every(t => norm(nombre).includes(t));
+const pasa = (f, F) => pasaPer(f.nombre, F) && (!F.srv || f.servicio === F.srv);
+function padronF(F){ return PADRON ? PADRON.filter(p => pasaPer(p.nombre, F) && (!F.srv || p.servicio === F.srv)) : null; }
+
+function armarFiltros(){
+  const srvs = new Set();
+  Object.values(DATA).forEach(d => d.filas.forEach(f => f.servicio && srvs.add(f.servicio)));
+  (PADRON || []).forEach(p => p.servicio && srvs.add(p.servicio));
+  const v = $('fSrv').value;
+  $('fSrv').innerHTML = '<option value="">Todos los servicios</option>' + [...srvs].sort().map(s => `<option>${esc(s)}</option>`).join('');
+  $('fSrv').value = srvs.has(v) ? v : '';
+  const vc = $('fCap').value;
+  $('fCap').innerHTML = '<option value="">Todas las capacitaciones</option>' + CAPACITACIONES.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
+  $('fCap').value = vc;
+}
+
+// ── métricas por capacitación ──
+function metricas(cap, F){
+  const d = DATA[cap.id] || { filas: [] };
+  const filas = d.filas.filter(f => pasa(f, F));
+  const pers = new Map();                    // persona → mejor resultado
+  filas.forEach(f => { const p = pers.get(f.k); if (!p || (f.pct ?? -1) > (p.pct ?? -1)) pers.set(f.k, f); });
+  const rindieron = pers.size;
+  const aprob = [...pers.values()].filter(f => f.estado === 'Aprobó').length;
+  const conNota = [...pers.values()].filter(f => f.pct !== null).length;
+  const pad = padronF(F);
+  let cumpl = null, esperados = null, cumplieron = null;
+  if (pad){
+    esperados = pad.length;
+    const ks = new Set(pad.map(p => p.k));
+    cumplieron = [...pers.keys()].filter(k => ks.has(k)).length;
+    cumpl = pct(cumplieron, esperados);
+  }
+  return { filas, pers, rindieron, aprob, aprobPct: cap.tipo === 'evaluacion' ? pct(aprob, conNota) : null, cumpl, esperados, cumplieron, error: d.error };
+}
+function estadoCap(cap){
+  if (MANUAL[cap.id]) return MANUAL[cap.id];
+  if (cap.estado) return cap.estado;
+  const hoy = hoyISO(), n = (DATA[cap.id]?.filas || []).length;
+  if (cap.fecha && hoy < cap.fecha) return 'programada';
+  if (cap.cierre && hoy > cap.cierre) return n ? 'realizada' : 'no_realizada';
+  return 'proceso';
+}
+const tagEstado = k => { const e = ESTADOS.find(x => x.k === k); return `<span class="tag t-${k}">${e.t}</span>`; };
+
+// ── render ──
+function render(){
+  const F = filtro();
+  const activo = F.per.length || F.srv;
+  $('fInfo').textContent = activo ? 'Filtro aplicado en todas las pestañas' : '';
+  const sinPl = CAPACITACIONES.filter(c => DATA[c.id]?.error).length;
+  $('avisos').innerHTML = (!PADRON ? `<div class="warn">Sin listado de personal: se muestra quién respondió. Cargá <b>PERSONAL</b> para ver % de cumplimiento y quién falta.</div>` : '') +
+    (sinPl ? `<div class="warn">${sinPl} capacitación(es) sin planilla o sin acceso.</div>` : '');
+  renderCaps(F); renderDash(F); renderKanban(F); renderRegs(F);
+}
+
+function renderCaps(F){
+  $('capsGrid').innerHTML = CAPACITACIONES.map(c => {
+    const m = metricas(c, F), est = estadoCap(c);
+    const link = (u, t) => u ? `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : '';
+    return `<div class="card cap-card ${c.tipo === 'evaluacion' ? 'ev' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <h3>${esc(c.nombre)}</h3>${tagEstado(est)}</div>
+      <div class="meta">
+        <span class="tag ${c.tipo === 'evaluacion' ? 't-ev' : 't-co'}">${c.tipo === 'evaluacion' ? 'Evaluación' : 'Constancia'}</span>
+        ${c.fecha ? `<span>📅 ${fmtFecha(c.fecha)}${c.cierre ? ' → ' + fmtFecha(c.cierre) : ''}</span>` : ''}
+      </div>
+      <div class="minis">
+        <div class="mini"><b>${m.rindieron}</b><span>${c.tipo === 'evaluacion' ? 'Rindieron' : 'Recibieron'}</span></div>
+        <div class="mini"><b>${c.tipo === 'evaluacion' ? fmtPct(m.aprobPct) : '—'}</b><span>Aprobación</span></div>
+        <div class="mini"><b>${fmtPct(m.cumpl)}</b><span>Cumplimiento</span></div>
+      </div>
+      ${m.error ? `<div class="meta">⚠ ${esc(m.error)}</div>` : ''}
+      <div class="links">
+        ${link(c.material, '📄 Material')}${link(c.formulario, '📝 Formulario')}${link(c.planilla, '📊 Planilla')}
+        <button class="btn sm" onclick="verRegs('${esc(c.id)}')">Ver registros</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="msg">No hay capacitaciones cargadas.</div>';
+}
+
+function barras(items, cls){
+  if (!items.length) return '<div class="msg">Sin datos</div>';
+  return items.map(i => {
+    const v = i.v ?? 0, c = i.v === null ? '' : v < 50 ? 'bad' : v < 80 ? 'low' : '';
+    return `<div class="bar-row"><span class="lbl" title="${esc(i.l)}">${esc(i.l)}</span>
+      <div class="track"><div class="fill ${cls === 'n' ? '' : c}" style="width:${i.w ?? v}%"></div></div>
+      <span class="val">${i.txt ?? fmtPct(i.v)}</span></div>`;
+  }).join('');
+}
+
+function renderDash(F){
+  const ms = CAPACITACIONES.map(c => ({ c, m: metricas(c, F), e: estadoCap(c) }));
+  const todas = ms.flatMap(x => x.m.filas);
+  const personas = new Set(todas.map(f => f.k));
+  const evs = ms.filter(x => x.c.tipo === 'evaluacion');
+  const aprob = evs.reduce((s, x) => s + x.m.aprob, 0);
+  const conNota = evs.reduce((s, x) => s + [...x.m.pers.values()].filter(f => f.pct !== null).length, 0);
+  const notas = evs.flatMap(x => [...x.m.pers.values()]).filter(f => f.pct !== null);
+  const prom = notas.length ? Math.round(notas.reduce((s, f) => s + f.pct, 0) / notas.length) : null;
+  const vigentes = ms.filter(x => x.e !== 'programada');
+  let cumplG = null;
+  if (PADRON){
+    const esp = vigentes.reduce((s, x) => s + (x.m.esperados || 0), 0);
+    const ok = vigentes.reduce((s, x) => s + (x.m.cumplieron || 0), 0);
+    cumplG = pct(ok, esp);
+  }
+  const cnt = k => ms.filter(x => x.e === k).length;
+  $('dStats').innerHTML = `
+    <div class="card stat"><b>${CAPACITACIONES.length}</b><span>Capacitaciones del plan</span><small>${cnt('realizada')} realizadas · ${cnt('proceso')} en proceso · ${cnt('programada')} programadas</small></div>
+    <div class="card stat"><b>${personas.size}</b><span>Personas capacitadas</span><small>${todas.length} respuestas en total</small></div>
+    <div class="card stat"><b>${fmtPct(pct(aprob, conNota))}</b><span>Aprobación</span><small>${aprob} de ${conNota} evaluados</small></div>
+    <div class="card stat"><b>${prom === null ? '—' : prom + '%'}</b><span>Nota promedio</span><small>en evaluaciones</small></div>
+    <div class="card stat"><b>${fmtPct(cumplG)}</b><span>Cumplimiento</span><small>${PADRON ? 'sobre capacitaciones vigentes' : 'requiere listado de personal'}</small></div>`;
+
+  $('dAprob').innerHTML = barras(evs.filter(x => x.m.rindieron).map(x => ({ l: x.c.nombre, v: x.m.aprobPct })));
+
+  // por servicio
+  const porSrv = {};
+  todas.forEach(f => { const s = f.servicio || 'Sin servicio'; (porSrv[s] ||= new Set()).add(f.k); });
+  if (PADRON){
+    $('dSrvT').textContent = 'Cumplimiento por servicio';
+    const srvs = [...new Set(padronF(F).map(p => p.servicio || 'Sin servicio'))];
+    $('dSrv').innerHTML = barras(srvs.map(s => {
+      let esp = 0, ok = 0;
+      vigentes.forEach(x => {
+        const pad = padronF({ ...F, srv: s === 'Sin servicio' ? '' : s }).filter(p => (p.servicio || 'Sin servicio') === s);
+        esp += pad.length; const ks = new Set(pad.map(p => p.k));
+        ok += [...x.m.pers.keys()].filter(k => ks.has(k)).length;
+      });
+      return { l: s, v: pct(ok, esp) };
+    }).sort((a, b) => (a.v ?? 0) - (b.v ?? 0)));
+  } else {
+    $('dSrvT').textContent = 'Personas que respondieron por servicio';
+    const arr = Object.entries(porSrv).map(([s, set]) => ({ l: s, n: set.size })).sort((a, b) => b.n - a.n);
+    const max = Math.max(1, ...arr.map(a => a.n));
+    $('dSrv').innerHTML = barras(arr.map(a => ({ l: a.l, w: a.n / max * 100, txt: a.n, v: null })), 'n');
+  }
+
+  // por mes
+  const meses = {};
+  todas.forEach(f => { if (!f.t) return; const d = new Date(f.t); const k = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); meses[k] = (meses[k] || 0) + 1; });
+  const mk = Object.keys(meses).sort(); const mmax = Math.max(1, ...Object.values(meses));
+  const nm = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  $('dMes').innerHTML = barras(mk.map(k => ({ l: nm[+k.slice(5)-1] + ' ' + k.slice(0,4), w: meses[k] / mmax * 100, txt: meses[k], v: null })), 'n');
+
+  // pendientes
+  if (!PADRON){
+    $('dPendT').textContent = 'No aprobados (deben volver a rendir)';
+    const noA = evs.flatMap(x => [...x.m.pers.values()].filter(f => f.estado === 'No aprobó').map(f => ({ ...f, capN: x.c.nombre })));
+    $('dPend').innerHTML = noA.length ? `<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Servicio</th><th>Capacitación</th><th>Nota</th></tr></thead><tbody>${
+      noA.map(f => `<tr><td>${esc(f.nombre)}</td><td>${esc(f.servicio)}</td><td>${esc(f.capN)}</td><td><span class="pill p-bad">${f.pct}%</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="msg">Nadie pendiente de volver a rendir 👍</div>';
+  } else {
+    $('dPendT').textContent = 'Personas con capacitaciones pendientes';
+    const filas = padronF(F).map(p => {
+      const falta = vigentes.filter(x => { const r = x.m.pers.get(p.k); return !r || r.estado === 'No aprobó'; }).map(x => x.c.nombre);
+      return { ...p, falta };
+    }).filter(p => p.falta.length).sort((a, b) => b.falta.length - a.falta.length);
+    $('dPend').innerHTML = filas.length ? `<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Servicio</th><th>Pendientes</th></tr></thead><tbody>${
+      filas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.servicio)}</td><td title="${esc(p.falta.join(', '))}"><span class="pill p-bad">${p.falta.length}</span> ${esc(p.falta.slice(0,2).join(', '))}${p.falta.length > 2 ? '…' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="msg">Todos al día 👍</div>';
+  }
+}
+
+function renderKanban(F){
+  const porPersona = F.per.length > 0;
+  $('kb').innerHTML = ESTADOS.map(e => {
+    const caps = CAPACITACIONES.filter(c => estadoCap(c) === e.k);
+    const ms = caps.map(c => metricas(c, F));
+    const evs = ms.filter((m, i) => caps[i].tipo === 'evaluacion');
+    const aT = evs.reduce((s, m) => s + m.aprob, 0), aN = evs.reduce((s, m) => s + [...m.pers.values()].filter(f => f.pct !== null).length, 0);
+    const cE = ms.reduce((s, m) => s + (m.esperados || 0), 0), cO = ms.reduce((s, m) => s + (m.cumplieron || 0), 0);
+    const resumen = e.k === 'programada' ? '' : `Aprobación ${fmtPct(pct(aT, aN))} · Cumplimiento ${PADRON ? fmtPct(pct(cO, cE)) : '—'}`;
+    return `<div class="col" data-e="${e.k}">
+      <div class="col-h"><span><span class="dot" style="background:${e.c}"></span>${e.t}</span><span class="n">${caps.length}</span></div>
+      ${resumen ? `<div class="col-sum">${resumen}</div>` : ''}
+      ${caps.map((c, i) => {
+        const m = ms[i];
+        let persona = '';
+        if (porPersona){
+          const r = [...m.pers.values()];
+          persona = `<div class="persona-res">${r.length ? r.map(f => `<div>${esc(f.nombre)}: ${f.estado === 'Aprobó' ? `<span class="pill p-ok">Aprobó ${f.pct}%</span>` : f.estado === 'No aprobó' ? `<span class="pill p-bad">No aprobó ${f.pct}%</span>` : `<span class="pill p-ok">${f.estado === 'Constancia recibida' ? 'Recibió' : f.estado}</span>`}</div>`).join('') : '<span class="pill p-neu">No respondió</span>'}</div>`;
+        }
+        const barra = m.cumpl !== null ? m.cumpl : null;
+        return `<div class="kcard" draggable="true" data-id="${esc(c.id)}">
+          <b>${esc(c.nombre)}</b>
+          <div class="meta"><span class="tag ${c.tipo === 'evaluacion' ? 't-ev' : 't-co'}">${c.tipo === 'evaluacion' ? 'Evaluación' : 'Constancia'}</span>${c.fecha ? `<span>${fmtFecha(c.fecha)}</span>` : ''}</div>
+          <div class="kv"><span>${c.tipo === 'evaluacion' ? 'Rindieron' : 'Recibieron'}</span><strong>${m.rindieron}${m.esperados !== null ? ' / ' + m.esperados : ''}</strong></div>
+          ${c.tipo === 'evaluacion' ? `<div class="kv"><span>Aprobación</span><strong>${fmtPct(m.aprobPct)}</strong></div>` : ''}
+          <div class="kv"><span>Cumplimiento</span><strong>${fmtPct(m.cumpl)}</strong></div>
+          ${barra !== null ? `<div class="prog"><i style="width:${barra}%"></i></div>` : ''}
+          ${persona}
+          ${MANUAL[c.id] ? `<div style="margin-top:6px"><span class="manual" onclick="autoEstado('${esc(c.id)}')">movida a mano · volver a automático</span></div>` : ''}
+        </div>`;
+      }).join('') || '<div class="msg" style="padding:14px">—</div>'}
+    </div>`;
+  }).join('');
+  // drag & drop
+  document.querySelectorAll('.kcard').forEach(k => k.ondragstart = ev => ev.dataTransfer.setData('text', k.dataset.id));
+  document.querySelectorAll('.col').forEach(col => {
+    col.ondragover = ev => { ev.preventDefault(); col.classList.add('drag'); };
+    col.ondragleave = () => col.classList.remove('drag');
+    col.ondrop = ev => { ev.preventDefault(); col.classList.remove('drag'); const id = ev.dataTransfer.getData('text'); if (id){ MANUAL[id] = col.dataset.e; guardarManual(); render(); } };
+  });
+}
+function guardarManual(){ try { localStorage.setItem('capclisa_estado', JSON.stringify(MANUAL)); } catch(e) {} }
+function autoEstado(id){ delete MANUAL[id]; guardarManual(); render(); }
+
+let REG_VIS = [];
+function renderRegs(F){
+  const fc = $('fCap').value, fr = $('fRes').value;
+  const nombre = Object.fromEntries(CAPACITACIONES.map(c => [c.id, c.nombre]));
+  REG_VIS = CAPACITACIONES.filter(c => !fc || c.id === fc).flatMap(c => (DATA[c.id]?.filas || []))
+    .filter(f => pasa(f, F) && (!fr || f.estado === fr)).sort((a, b) => b.t - a.t);
+  if (!REG_VIS.length){ $('regs').innerHTML = '<div class="msg">No hay registros con estos filtros.</div>'; return; }
+  const pill = f => f.estado === 'Aprobó' ? `<span class="pill p-ok">Aprobó · ${f.pct}%</span>` :
+    f.estado === 'No aprobó' ? `<span class="pill p-bad">No aprobó · ${f.pct}%</span>` :
+    f.estado === 'Constancia recibida' ? '<span class="pill p-ok">Recibió y leyó</span>' : '<span class="pill p-neu">Sin clave</span>';
+  $('regs').innerHTML = `<table><thead><tr><th>Fecha</th><th>Capacitación</th><th>Nombre</th><th>Servicio</th><th>Resultado</th></tr></thead><tbody>${
+    REG_VIS.map(f => `<tr><td>${esc(f.fecha)}</td><td>${esc(nombre[f.cap])}</td><td>${esc(f.nombre)}</td><td title="Escribió: ${esc(f.srvOrig)}">${esc(f.servicio)}</td><td>${pill(f)}</td></tr>`).join('')
+  }</tbody></table><div class="chip-f" style="margin-top:8px">${REG_VIS.length} registros</div>`;
+}
+function verRegs(id){ $('fCap').value = id; abrir('regs'); render(); }
+
+function descargarCSV(){
+  if (!REG_VIS.length) return;
+  const nombre = Object.fromEntries(CAPACITACIONES.map(c => [c.id, c.nombre]));
+  const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  const lin = ['Fecha,Capacitación,Nombre,Servicio,Servicio (como lo escribió),Resultado,Nota'].concat(REG_VIS.map(f => [f.fecha, nombre[f.cap], f.nombre, f.servicio, f.srvOrig, f.estado, f.pct ?? ''].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lin.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'registros_capacitaciones_' + hoyISO() + '.csv'; a.click();
+}
+
+function abrir(t){
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => abrir(b.dataset.t));
+['fPer'].forEach(id => $(id).oninput = render);
+['fSrv','fCap','fRes'].forEach(id => $(id).onchange = render);
+$('btnCsv').onclick = descargarCSV;
+$('btnRef').onclick = cargarTodo;
+cargarTodo();
+</script>
+</body>
+</html>
