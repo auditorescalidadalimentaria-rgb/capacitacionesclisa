@@ -111,6 +111,7 @@ tbody tr:hover{background:#fafcfb}
   <button data-t="dash">Dashboard</button>
   <button data-t="kanban">Kanban</button>
   <button data-t="regs">Registros</button>
+  <button data-t="pers">Personal</button>
 </nav>
 
 <main>
@@ -137,6 +138,26 @@ tbody tr:hover{background:#fafcfb}
 
   <section class="tab" id="t-kanban"><div class="kanban" id="kb"></div></section>
 
+  <section class="tab" id="t-pers">
+    <div class="stats" id="pStats"></div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><h4 style="margin:0 0 4px">Cargar listado de personal actualizado</h4>
+          <div class="chip-f">Subí el Excel o CSV del personal actual. Quien no aparezca en el listado nuevo pasa a <b>Baja</b> y queda en el historial.</div></div>
+        <button class="btn primary" id="btnLst">⬆ Elegir archivo</button>
+        <input type="file" id="fileLst" accept=".xlsx,.xls,.csv" hidden>
+      </div>
+      <div id="lstPrev"></div>
+    </div>
+    <div class="card">
+      <div class="filters" style="margin-bottom:10px">
+        <select id="fEst"><option value="act">Activos</option><option value="baja">Bajas (historial)</option><option value="">Todos</option></select>
+        <span class="chip-f" id="pInfo"></span>
+      </div>
+      <div class="table-wrap" id="pers"></div>
+    </div>
+  </section>
+
   <section class="tab" id="t-regs">
     <div class="card">
       <div class="filters" style="margin-bottom:10px">
@@ -160,8 +181,10 @@ tbody tr:hover{background:#fafcfb}
 // planilla: link de la planilla copiado de la barra del navegador.
 // hoja: nombre de la pestaña (opcional; si no se pone, usa la pestaña del link).
 
-// Listado de personal (opcional). Columnas: Nombre, Servicio.
-// Con este listado se calculan los % de cumplimiento y quién falta.
+// Listado de personal: planilla con columnas Fecha | Nombre | Servicio.
+// Cada listado nuevo se pega debajo del anterior con su fecha (pestaña Personal → Cargar listado).
+// El último listado = personal activo. Quien estaba en un listado anterior y no en el último = Baja (historial).
+// Cada capacitación se compara con el listado vigente a su fecha.
 const PERSONAL = { planilla:'', hoja:'' };
 
 // tipo: 'evaluacion' o 'constancia'
@@ -205,7 +228,8 @@ const ESTADOS = [
 ];
 const $ = id => document.getElementById(id);
 const DATA = {};          // id → {filas, error}
-let PADRON = null;        // [{nombre, servicio, k}]
+let PERS = null;          // listados de personal
+const hayPad = () => !!(PERS && !PERS.error && PERS.fechas.length);
 let MANUAL = {};
 try { MANUAL = JSON.parse(localStorage.getItem('capclisa_estado') || '{}'); } catch(e) {}
 
@@ -222,13 +246,13 @@ const fmtPct = v => v === null || v === undefined ? '—' : v + '%';
 const fmtFecha = s => { if (!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };
 const hoyISO = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 
-function parseCSV(t){
+function parseCSV(t, sep = ','){
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < t.length; i++){
     const c = t[i];
     if (q){ if (c === '"'){ if (t[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
     else if (c === '"') q = true;
-    else if (c === ','){ row.push(f); f = ''; }
+    else if (c === sep){ row.push(f); f = ''; }
     else if (c === '\n'){ row.push(f); rows.push(row); row = []; f = ''; }
     else if (c !== '\r') f += c;
   }
@@ -288,13 +312,17 @@ async function cargarTodo(){
     catch(e){ DATA[c.id] = { filas: [], error: e.message === 'sin planilla' ? 'Sin planilla cargada' : 'No se pudo leer la planilla' }; }
   });
   tareas.push((async () => {
-    if (!PERSONAL.planilla){ PADRON = null; return; }
+    PERS = null;
+    if (!PERSONAL.planilla) return;
     try {
       const rows = await leerHoja(PERSONAL.planilla, PERSONAL.hoja);
       const h = rows[0].map(norm);
+      const iF = h.findIndex(x => /fecha/.test(x));
       const iN = h.findIndex(x => /nombre|apellido/.test(x)), iS = h.findIndex(x => /servicio|sector/.test(x));
-      PADRON = rows.slice(1).map(r => ({ nombre: (r[iN]||'').trim(), servicio: servicioDe(r[iS]), k: claveNombre(r[iN]) })).filter(p => p.k);
-    } catch(e){ PADRON = null; }
+      const regs = rows.slice(1).map(r => ({ fecha: iF >= 0 ? aISO(r[iF]) : '', nombre: (r[iN]||'').trim().replace(/\s+/g,' '),
+        servicio: servicioDe(r[iS]), k: claveNombre(r[iN]) })).filter(p => p.k);
+      PERS = armarPersonal(regs);
+    } catch(e){ PERS = { error: true }; }
   })());
   await Promise.all(tareas);
   $('upd').textContent = 'Actualizado: ' + new Date().toLocaleString('es-AR');
@@ -305,12 +333,43 @@ async function cargarTodo(){
 function filtro(){ return { per: norm($('fPer').value).split(' ').filter(Boolean), srv: $('fSrv').value }; }
 const pasaPer = (nombre, F) => F.per.every(t => norm(nombre).includes(t));
 const pasa = (f, F) => pasaPer(f.nombre, F) && (!F.srv || f.servicio === F.srv);
-function padronF(F){ return PADRON ? PADRON.filter(p => pasaPer(p.nombre, F) && (!F.srv || p.servicio === F.srv)) : null; }
+function aISO(s){
+  s = String(s || '').trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return '';
+}
+function armarPersonal(regs){
+  const fechas = [...new Set(regs.map(r => r.fecha))].sort();
+  const porFecha = new Map(fechas.map(f => [f, []]));
+  const vistos = new Map(fechas.map(f => [f, new Set()]));
+  regs.forEach(r => { if (!vistos.get(r.fecha).has(r.k)){ vistos.get(r.fecha).add(r.k); porFecha.get(r.fecha).push(r); } });
+  const ultima = fechas[fechas.length - 1];
+  const personas = new Map();
+  fechas.forEach(f => porFecha.get(f).forEach(r => {
+    const p = personas.get(r.k) || { k: r.k, alta: f };
+    p.nombre = r.nombre; p.servicio = r.servicio; p.ult = f;
+    personas.set(r.k, p);
+  }));
+  personas.forEach(p => { p.activo = p.ult === ultima; p.baja = p.activo ? '' : fechas[fechas.indexOf(p.ult) + 1]; });
+  return { fechas, porFecha, ultima, personas };
+}
+// listado vigente a una fecha (sin fecha → el último)
+function listadoEn(fecha){
+  if (!hayPad()) return null;
+  if (!fecha) return PERS.porFecha.get(PERS.ultima);
+  const prev = PERS.fechas.filter(f => f <= fecha);
+  return PERS.porFecha.get(prev.length ? prev[prev.length - 1] : PERS.fechas[0]);
+}
+function padronF(F, fecha){
+  const l = listadoEn(fecha);
+  return l ? l.filter(p => pasaPer(p.nombre, F) && (!F.srv || p.servicio === F.srv)) : null;
+}
 
 function armarFiltros(){
   const srvs = new Set();
   Object.values(DATA).forEach(d => d.filas.forEach(f => f.servicio && srvs.add(f.servicio)));
-  (PADRON || []).forEach(p => p.servicio && srvs.add(p.servicio));
+  if (hayPad()) PERS.personas.forEach(p => p.servicio && srvs.add(p.servicio));
   const v = $('fSrv').value;
   $('fSrv').innerHTML = '<option value="">Todos los servicios</option>' + [...srvs].sort().map(s => `<option>${esc(s)}</option>`).join('');
   $('fSrv').value = srvs.has(v) ? v : '';
@@ -328,15 +387,17 @@ function metricas(cap, F){
   const rindieron = pers.size;
   const aprob = [...pers.values()].filter(f => f.estado === 'Aprobó').length;
   const conNota = [...pers.values()].filter(f => f.pct !== null).length;
-  const pad = padronF(F);
+  const pad = padronF(F, cap.fecha);
   let cumpl = null, esperados = null, cumplieron = null;
   if (pad){
     esperados = pad.length;
-    const ks = new Set(pad.map(p => p.k));
-    cumplieron = [...pers.keys()].filter(k => ks.has(k)).length;
+    const todos = new Set(d.filas.map(f => f.k));
+    cumplieron = pad.filter(p => todos.has(p.k)).length;
     cumpl = pct(cumplieron, esperados);
   }
-  return { filas, pers, rindieron, aprob, aprobPct: cap.tipo === 'evaluacion' ? pct(aprob, conNota) : null, cumpl, esperados, cumplieron, error: d.error };
+  const persAll = new Map();
+  d.filas.forEach(f => { const p = persAll.get(f.k); if (!p || (f.pct ?? -1) > (p.pct ?? -1)) persAll.set(f.k, f); });
+  return { filas, pers, persAll, rindieron, aprob, aprobPct: cap.tipo === 'evaluacion' ? pct(aprob, conNota) : null, cumpl, esperados, cumplieron, error: d.error };
 }
 function estadoCap(cap){
   if (MANUAL[cap.id]) return MANUAL[cap.id];
@@ -354,9 +415,9 @@ function render(){
   const activo = F.per.length || F.srv;
   $('fInfo').textContent = activo ? 'Filtro aplicado en todas las pestañas' : '';
   const sinPl = CAPACITACIONES.filter(c => DATA[c.id]?.error).length;
-  $('avisos').innerHTML = (!PADRON ? `<div class="warn">Sin listado de personal: se muestra quién respondió. Cargá <b>PERSONAL</b> para ver % de cumplimiento y quién falta.</div>` : '') +
+  $('avisos').innerHTML = (PERS && PERS.error ? `<div class="warn">No se pudo leer la planilla de personal. Revisá que esté compartida como "Cualquier persona con el enlace".</div>` : !hayPad() ? `<div class="warn">Sin listado de personal: se muestra quién respondió. Cargalo en la pestaña <b>Personal</b> para ver % de cumplimiento y quién falta.</div>` : '') +
     (sinPl ? `<div class="warn">${sinPl} capacitación(es) sin planilla o sin acceso.</div>` : '');
-  renderCaps(F); renderDash(F); renderKanban(F); renderRegs(F);
+  renderCaps(F); renderDash(F); renderKanban(F); renderRegs(F); renderPers(F);
 }
 
 function renderCaps(F){
@@ -405,7 +466,7 @@ function renderDash(F){
   const prom = notas.length ? Math.round(notas.reduce((s, f) => s + f.pct, 0) / notas.length) : null;
   const vigentes = ms.filter(x => x.e !== 'programada');
   let cumplG = null;
-  if (PADRON){
+  if (hayPad()){
     const esp = vigentes.reduce((s, x) => s + (x.m.esperados || 0), 0);
     const ok = vigentes.reduce((s, x) => s + (x.m.cumplieron || 0), 0);
     cumplG = pct(ok, esp);
@@ -416,22 +477,21 @@ function renderDash(F){
     <div class="card stat"><b>${personas.size}</b><span>Personas capacitadas</span><small>${todas.length} respuestas en total</small></div>
     <div class="card stat"><b>${fmtPct(pct(aprob, conNota))}</b><span>Aprobación</span><small>${aprob} de ${conNota} evaluados</small></div>
     <div class="card stat"><b>${prom === null ? '—' : prom + '%'}</b><span>Nota promedio</span><small>en evaluaciones</small></div>
-    <div class="card stat"><b>${fmtPct(cumplG)}</b><span>Cumplimiento</span><small>${PADRON ? 'sobre capacitaciones vigentes' : 'requiere listado de personal'}</small></div>`;
+    <div class="card stat"><b>${fmtPct(cumplG)}</b><span>Cumplimiento</span><small>${hayPad() ? 'sobre capacitaciones vigentes' : 'requiere listado de personal'}</small></div>`;
 
   $('dAprob').innerHTML = barras(evs.filter(x => x.m.rindieron).map(x => ({ l: x.c.nombre, v: x.m.aprobPct })));
 
   // por servicio
   const porSrv = {};
   todas.forEach(f => { const s = f.servicio || 'Sin servicio'; (porSrv[s] ||= new Set()).add(f.k); });
-  if (PADRON){
+  if (hayPad()){
     $('dSrvT').textContent = 'Cumplimiento por servicio';
-    const srvs = [...new Set(padronF(F).map(p => p.servicio || 'Sin servicio'))];
+    const srvs = [...new Set(padronF(F).map(p => p.servicio))];
     $('dSrv').innerHTML = barras(srvs.map(s => {
       let esp = 0, ok = 0;
       vigentes.forEach(x => {
-        const pad = padronF({ ...F, srv: s === 'Sin servicio' ? '' : s }).filter(p => (p.servicio || 'Sin servicio') === s);
-        esp += pad.length; const ks = new Set(pad.map(p => p.k));
-        ok += [...x.m.pers.keys()].filter(k => ks.has(k)).length;
+        const pad = padronF({ ...F, srv: s }, x.c.fecha);
+        esp += pad.length; ok += pad.filter(p => x.m.persAll.has(p.k)).length;
       });
       return { l: s, v: pct(ok, esp) };
     }).sort((a, b) => (a.v ?? 0) - (b.v ?? 0)));
@@ -450,7 +510,7 @@ function renderDash(F){
   $('dMes').innerHTML = barras(mk.map(k => ({ l: nm[+k.slice(5)-1] + ' ' + k.slice(0,4), w: meses[k] / mmax * 100, txt: meses[k], v: null })), 'n');
 
   // pendientes
-  if (!PADRON){
+  if (!hayPad()){
     $('dPendT').textContent = 'No aprobados (deben volver a rendir)';
     const noA = evs.flatMap(x => [...x.m.pers.values()].filter(f => f.estado === 'No aprobó').map(f => ({ ...f, capN: x.c.nombre })));
     $('dPend').innerHTML = noA.length ? `<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Servicio</th><th>Capacitación</th><th>Nota</th></tr></thead><tbody>${
@@ -458,7 +518,10 @@ function renderDash(F){
   } else {
     $('dPendT').textContent = 'Personas con capacitaciones pendientes';
     const filas = padronF(F).map(p => {
-      const falta = vigentes.filter(x => { const r = x.m.pers.get(p.k); return !r || r.estado === 'No aprobó'; }).map(x => x.c.nombre);
+      const falta = vigentes.filter(x => {
+        if (!listadoEn(x.c.fecha).some(q => q.k === p.k)) return false;   // no estaba cuando se dio
+        const r = x.m.persAll.get(p.k); return !r || r.estado === 'No aprobó';
+      }).map(x => x.c.nombre);
       return { ...p, falta };
     }).filter(p => p.falta.length).sort((a, b) => b.falta.length - a.falta.length);
     $('dPend').innerHTML = filas.length ? `<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Servicio</th><th>Pendientes</th></tr></thead><tbody>${
@@ -474,7 +537,7 @@ function renderKanban(F){
     const evs = ms.filter((m, i) => caps[i].tipo === 'evaluacion');
     const aT = evs.reduce((s, m) => s + m.aprob, 0), aN = evs.reduce((s, m) => s + [...m.pers.values()].filter(f => f.pct !== null).length, 0);
     const cE = ms.reduce((s, m) => s + (m.esperados || 0), 0), cO = ms.reduce((s, m) => s + (m.cumplieron || 0), 0);
-    const resumen = e.k === 'programada' ? '' : `Aprobación ${fmtPct(pct(aT, aN))} · Cumplimiento ${PADRON ? fmtPct(pct(cO, cE)) : '—'}`;
+    const resumen = e.k === 'programada' ? '' : `Aprobación ${fmtPct(pct(aT, aN))} · Cumplimiento ${hayPad() ? fmtPct(pct(cO, cE)) : '—'}`;
     return `<div class="col" data-e="${e.k}">
       <div class="col-h"><span><span class="dot" style="background:${e.c}"></span>${e.t}</span><span class="n">${caps.length}</span></div>
       ${resumen ? `<div class="col-sum">${resumen}</div>` : ''}
@@ -535,6 +598,131 @@ function descargarCSV(){
   a.href = URL.createObjectURL(new Blob(['﻿' + lin.join('\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = 'registros_capacitaciones_' + hoyISO() + '.csv'; a.click();
 }
+
+// ── Personal ──
+function renderPers(F){
+  if (!hayPad()){
+    $('pStats').innerHTML = '';
+    $('pers').innerHTML = `<div class="msg">Todavía no hay listado de personal cargado.<br>Elegí el archivo del personal arriba y seguí los pasos.</div>`;
+    $('pInfo').textContent = ''; return;
+  }
+  const est = $('fEst').value;
+  const todas = [...PERS.personas.values()];
+  const act = todas.filter(p => p.activo).length;
+  $('pStats').innerHTML = `
+    <div class="card stat"><b>${act}</b><span>Personal activo</span><small>según listado del ${fmtFecha(PERS.ultima) || '—'}</small></div>
+    <div class="card stat"><b>${todas.length - act}</b><span>Bajas (historial)</span><small>estaban en listados anteriores</small></div>
+    <div class="card stat"><b>${PERS.fechas.length}</b><span>Listados cargados</span><small>${PERS.fechas.map(fmtFecha).filter(Boolean).join(' · ')}</small></div>`;
+  const caps = CAPACITACIONES.map(c => ({ c, e: estadoCap(c), m: metricas(c, { per: [], srv: '' }), l: new Set((listadoEn(c.fecha) || []).map(p => p.k)) }))
+    .filter(x => x.e !== 'programada');
+  const filas = todas.filter(p => pasaPer(p.nombre, F) && (!F.srv || p.servicio === F.srv) && (!est || (est === 'act') === p.activo))
+    .map(p => {
+      const esp = caps.filter(x => x.l.has(p.k));
+      const hechas = esp.filter(x => x.m.persAll.has(p.k));
+      const aprob = hechas.filter(x => x.m.persAll.get(p.k).estado === 'Aprobó').length;
+      const pend = esp.filter(x => { const r = x.m.persAll.get(p.k); return !r || r.estado === 'No aprobó'; }).map(x => x.c.nombre);
+      return { ...p, esp: esp.length, hechas: hechas.length, aprob, pend };
+    }).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  $('pInfo').textContent = filas.length + ' personas';
+  $('pers').innerHTML = filas.length ? `<table><thead><tr><th>Nombre</th><th>Servicio</th><th>Estado</th><th>Rindió</th><th>Aprobadas</th><th>Pendientes</th></tr></thead><tbody>${
+    filas.map(p => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.servicio)}</td>
+      <td>${p.activo ? '<span class="pill p-ok">Activo</span>' : `<span class="pill p-neu">Baja ${p.baja ? 'desde ' + fmtFecha(p.baja) : ''}</span>`}</td>
+      <td>${p.hechas} / ${p.esp}</td><td>${p.aprob}</td>
+      <td title="${esc(p.pend.join(', '))}">${p.pend.length ? `<span class="pill p-bad">${p.pend.length}</span> ${esc(p.pend.slice(0,2).join(', '))}${p.pend.length > 2 ? '…' : ''}` : '<span class="pill p-ok">Al día</span>'}</td></tr>`).join('')
+  }</tbody></table>` : '<div class="msg">No hay personas con estos filtros.</div>';
+}
+
+// carga de listado nuevo (Excel / CSV)
+let NUEVO = null;
+function cargarLibXLSX(){
+  return window.XLSX ? Promise.resolve() : new Promise((ok, err) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = () => err(new Error('No se pudo cargar el lector de Excel (revisá la conexión).'));
+    document.head.appendChild(s);
+  });
+}
+async function leerArchivo(file){
+  if (/\.csv$/i.test(file.name)){
+    const t = await file.text(); const l1 = t.split('\n')[0];
+    return parseCSV(t, (l1.split(';').length > l1.split(',').length) ? ';' : ',');
+  }
+  await cargarLibXLSX();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+}
+async function procesarListado(file){
+  const box = $('lstPrev');
+  box.innerHTML = '<div class="msg">Leyendo archivo…</div>';
+  try {
+    const rows = (await leerArchivo(file)).map(r => r.map(x => String(x ?? '')));
+    const hi = rows.slice(0, 15).findIndex(r => r.some(c => /nombre|apellido/.test(norm(c))));
+    if (hi < 0) throw new Error('No encontré una columna "Nombre" o "Apellido" en el archivo.');
+    const h = rows[hi].map(norm);
+    const iAN = h.findIndex(x => /apellido.*nombre|nombre.*apellido/.test(x));
+    const iAp = h.findIndex(x => /apellido/.test(x)), iNo = h.findIndex(x => /nombre/.test(x));
+    const iS = h.findIndex(x => /servicio|sector|destino|dependencia|lugar|local/.test(x));
+    if (iS < 0) throw new Error('No encontré una columna "Servicio" (o Sector / Destino / Dependencia).');
+    const nom = r => iAN >= 0 ? r[iAN] : (iAp >= 0 && iNo >= 0 && iAp !== iNo ? `${r[iAp]} ${r[iNo]}` : r[iNo >= 0 ? iNo : iAp]);
+    const vistos = new Set(), lista = [];
+    rows.slice(hi + 1).forEach(r => {
+      const nombre = String(nom(r) || '').trim().replace(/\s+/g, ' '), k = claveNombre(nombre);
+      if (!k || vistos.has(k)) return; vistos.add(k);
+      lista.push({ nombre, k, srvOrig: r[iS], servicio: servicioDe(r[iS]) });
+    });
+    if (!lista.length) throw new Error('El archivo no tiene personas.');
+    const prev = hayPad() ? PERS.porFecha.get(PERS.ultima) : [];
+    const prevK = new Set(prev.map(p => p.k)), nuevK = new Set(lista.map(p => p.k));
+    const altas = lista.filter(p => !prevK.has(p.k)), bajas = prev.filter(p => !nuevK.has(p.k));
+    const sinSrv = lista.filter(p => p.servicio === 'Sin identificar');
+    NUEVO = { lista };
+    const lst = (arr, f) => arr.length ? `<div style="max-height:180px;overflow:auto;font-size:13px;margin-top:6px">${arr.map(f).join('<br>')}</div>` : '';
+    box.innerHTML = `
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+        <div class="filters">
+          <label class="chip-f">Fecha del listado <input type="date" id="lstFecha" value="${hoyISO()}" style="min-width:0;flex:none"></label>
+          <span class="tag t-realizada">${lista.length} personas</span>
+          ${hayPad() ? `<span class="tag t-programada">${altas.length} altas</span><span class="tag t-no_realizada">${bajas.length} bajas</span>` : ''}
+          ${sinSrv.length ? `<span class="tag t-proceso">${sinSrv.length} con servicio sin identificar</span>` : ''}
+        </div>
+        ${hayPad() && altas.length ? `<details><summary class="chip-f">Ver altas</summary>${lst(altas, p => esc(p.nombre) + ' · ' + esc(p.servicio))}</details>` : ''}
+        ${hayPad() && bajas.length ? `<details><summary class="chip-f">Ver bajas (pasan al historial)</summary>${lst(bajas, p => esc(p.nombre) + ' · ' + esc(p.servicio))}</details>` : ''}
+        ${sinSrv.length ? `<details><summary class="chip-f">Ver servicios sin identificar</summary>${lst(sinSrv, p => esc(p.nombre) + ' · escribió: "' + esc(p.srvOrig) + '"')}</details>` : ''}
+        <div class="filters" style="margin-top:12px">
+          <button class="btn primary" id="btnCopLst">📋 Copiar filas para la planilla</button>
+          <button class="btn" id="btnDesLst">Descargar CSV</button>
+        </div>
+        <div class="chip-f" style="line-height:1.6">
+          ${PERSONAL.planilla
+            ? `Abrí la <a href="${esc(PERSONAL.planilla)}" target="_blank" rel="noopener">planilla de personal</a>, hacé clic en la primera celda vacía de la columna <b>Fecha</b> (debajo del último listado), pegá con <b>Ctrl+V</b> y después tocá <b>↻ Actualizar</b>. No borres los listados anteriores: son el historial.`
+            : `Primera vez: creá una planilla de Google Sheets vacía, hacé clic en la celda A1 y pegá con <b>Ctrl+V</b> (se copia con el encabezado Fecha · Nombre · Servicio). Compartila como <b>Cualquier persona con el enlace → Lector</b> y cargá su link en <b>PERSONAL</b> del index.`}
+        </div>
+      </div>`;
+    $('btnCopLst').onclick = () => copiarListado();
+    $('btnDesLst').onclick = () => descargarListado();
+  } catch(e){ box.innerHTML = `<div class="warn" style="margin-top:12px">${esc(e.message)}</div>`; }
+}
+function filasListado(){
+  const f = $('lstFecha').value || hoyISO();
+  const fecha = fmtFecha(f);
+  const lin = NUEVO.lista.map(p => [fecha, p.nombre, p.servicio]);
+  return hayPad() ? lin : [['Fecha', 'Nombre', 'Servicio'], ...lin];
+}
+async function copiarListado(){
+  const txt = filasListado().map(r => r.join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(txt); }
+  catch(e){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  $('btnCopLst').textContent = '✔ Copiado — pegalo en la planilla';
+}
+function descargarListado(){
+  const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + filasListado().map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'listado_personal_' + ($('lstFecha').value || hoyISO()) + '.csv'; a.click();
+}
+$('btnLst').onclick = () => $('fileLst').click();
+$('fileLst').onchange = e => { const f = e.target.files[0]; if (f) procesarListado(f); e.target.value = ''; };
+$('fEst').onchange = render;
 
 function abrir(t){
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
