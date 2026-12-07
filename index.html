@@ -185,7 +185,7 @@ tbody tr:hover{background:#fafcfb}
 // Cada listado nuevo se pega debajo del anterior con su fecha (pestaña Personal → Cargar listado).
 // El último listado = personal activo. Quien estaba en un listado anterior y no en el último = Baja (historial).
 // Cada capacitación se compara con el listado vigente a su fecha.
-const PERSONAL = { planilla:'', hoja:'' };
+const PERSONAL = { planilla:'https://docs.google.com/spreadsheets/d/1HnNuVFPgA4L9mz0xZ3CyKO-lxntmskRbVkugrJLQfZY/edit?gid=0#gid=0', hoja:'' };
 
 // tipo: 'evaluacion' o 'constancia'
 // fecha: inicio programado (AAAA-MM-DD) · cierre: fecha límite para responder
@@ -212,11 +212,15 @@ const SERVICIOS = [
   { n:'Hospital Fleming',       c:['fleming'] },
   { n:'San Felipe',             c:['san felipe','sanfelipe','s.felipe','san felioe'] },
   { n:'Almafuerte (Cacheuta)',  c:['almafuerte','alma fuerte','cacheuta','cachueta'] },
-  { n:'Planta Alpatacal',       c:['alpatacal','apatacal'] },
-  { n:'Planta Las Heras',       c:['las heras','lasheras'] },
+  { n:'Hospital Italiano',      c:['italiano'] },
+  { n:'Planta Las Heras',       c:['las heras','lasheras','planta l.h','planta lh'] },
+  { n:'Planta San Rafael',      c:['planta san rafael','psr','planta s.r','planta sr'] },
+  { n:'Planta Alpatacal',       c:['alpatacal','apatacal','planta a'] },
   { n:'Planta Guaymallén',      c:['guaymallen'] },
-  { n:'Planta San Rafael',      c:['planta san rafael','psr'] },
-  { n:'Administrativo',         c:['administrativo'] }
+  { n:'Administración',         c:['administra'] },
+  { n:'Equipo de reemplazo',    c:['reemplazo'] },
+  { n:'Fuera de convenio',      c:['fuera convenio','fuera de convenio'] },
+  { n:'Varios / Compras',       c:['varios','compras'] }
 ];
 
 // ═══════════════ LÓGICA ═══════════════
@@ -325,8 +329,30 @@ async function cargarTodo(){
     } catch(e){ PERS = { error: true }; }
   })());
   await Promise.all(tareas);
+  vincular();
   $('upd').textContent = 'Actualizado: ' + new Date().toLocaleString('es-AR');
   armarFiltros(); render();
+}
+
+// Une cada respuesta con la persona del listado aunque el nombre esté escrito distinto
+// ("José Romero" ↔ "ROMERO José Augusto"): exacto, o todas las palabras de uno contenidas en el otro (mínimo 2).
+function vincular(){
+  if (!hayPad()) return;
+  const pads = [...PERS.personas.values()].map(p => ({ k: p.k, t: new Set(p.k.split(' ')) }));
+  const exact = new Set(pads.map(p => p.k)), cache = new Map();
+  Object.values(DATA).forEach(d => d.filas.forEach(f => {
+    if (!f.k0) f.k0 = f.k;
+    if (!cache.has(f.k0)){
+      let m = exact.has(f.k0) ? f.k0 : null;
+      if (!m){
+        const t = f.k0.split(' ');
+        const c = pads.filter(p => { const i = t.filter(x => p.t.has(x)).length; return i >= 2 && (i === t.length || i === p.t.size); });
+        if (c.length === 1) m = c[0].k;
+      }
+      cache.set(f.k0, m || f.k0);
+    }
+    f.k = cache.get(f.k0);
+  }));
 }
 
 // ── filtros ──
@@ -705,7 +731,7 @@ async function procesarListado(file){
 function filasListado(){
   const f = $('lstFecha').value || hoyISO();
   const fecha = fmtFecha(f);
-  const lin = NUEVO.lista.map(p => [fecha, p.nombre, p.servicio]);
+  const lin = NUEVO.lista.map(p => [fecha, p.nombre, p.servicio === 'Sin identificar' ? (String(p.srvOrig).trim() || p.servicio) : p.servicio]);
   return hayPad() ? lin : [['Fecha', 'Nombre', 'Servicio'], ...lin];
 }
 async function copiarListado(){
