@@ -53,6 +53,7 @@ a.btn.sm,button.btn.sm{font-size:12.5px;padding:5px 10px;border-radius:8px}
 .mini b{display:block;font-size:18px;color:var(--green-d)}
 .mini span{font-size:11px;color:var(--mut)}
 .links{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.btn.off{opacity:.45;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .stat b{display:block;font-size:26px;font-weight:650;color:var(--green-d);letter-spacing:-.02em}
 .stat span{font-size:12.5px;color:var(--mut)}
@@ -195,7 +196,9 @@ const PERSONAL = { planilla:'https://docs.google.com/spreadsheets/d/1HnNuVFPgA4L
 // estado (opcional): forzar 'programada' | 'proceso' | 'realizada' | 'no_realizada'
 const CAPACITACIONES = [
   { id:'lup01-higiene', nombre:'LUP 01 · Higiene Personal', tipo:'evaluacion',
-    fecha:'', cierre:'', minimo:65, material:'', formulario:'',
+    fecha:'', cierre:'', minimo:65,
+    material:'https://view.genially.com/6999aff5ce57456e0726abdf',
+    formulario:'https://forms.gle/sEKMg8Q5K3ngZmxZ6',
     planilla:'https://docs.google.com/spreadsheets/d/1atmgWzPAJSVofbo70jbvL__PQg8GsonhWzrB81AX3y0/edit?gid=69563653#gid=69563653' }
 ];
 
@@ -330,7 +333,7 @@ async function cargarTodo(){
   })());
   await Promise.all(tareas);
   vincular();
-  $('upd').textContent = 'Actualizado: ' + new Date().toLocaleString('es-AR');
+  $('upd').textContent = 'Actualizado: ' + new Date().toLocaleString('es-AR', { hour12: false });
   armarFiltros(); render();
 }
 
@@ -464,8 +467,13 @@ function renderCaps(F){
       </div>
       ${m.error ? `<div class="meta">⚠ ${esc(m.error)}</div>` : ''}
       <div class="links">
-        ${link(c.material, '📄 Material')}${link(c.formulario, '📝 Formulario')}${link(c.planilla, '📊 Planilla')}
-        <button class="btn sm" onclick="verRegs('${esc(c.id)}')">Ver registros</button>
+        ${c.formulario
+          ? `<a class="btn sm" href="${esc(c.formulario)}" target="_blank" rel="noopener">📝 Evaluación</a><button class="btn sm" title="Copiar link de la evaluación" onclick="copiarLink(this, '${esc(c.formulario)}')">🔗</button>`
+          : '<span class="btn sm off" title="Falta cargar el link del formulario">📝 Evaluación</span>'}
+        ${c.material
+          ? `<a class="btn sm" href="${esc(c.material)}" target="_blank" rel="noopener">📄 Material</a>`
+          : '<span class="btn sm off" title="Falta cargar el link del material">📄 Material</span>'}
+        <button class="btn sm" onclick="verRegs('${esc(c.id)}')">📋 Registros</button>
       </div>
     </div>`;
   }).join('') || '<div class="msg">No hay capacitaciones cargadas.</div>';
@@ -612,6 +620,11 @@ function renderRegs(F){
   $('regs').innerHTML = `<table><thead><tr><th>Fecha</th><th>Capacitación</th><th>Nombre</th><th>Servicio</th><th>Resultado</th></tr></thead><tbody>${
     REG_VIS.map(f => `<tr><td>${esc(f.fecha)}</td><td>${esc(nombre[f.cap])}</td><td>${esc(f.nombre)}</td><td title="Escribió: ${esc(f.srvOrig)}">${esc(f.servicio)}</td><td>${pill(f)}</td></tr>`).join('')
   }</tbody></table><div class="chip-f" style="margin-top:8px">${REG_VIS.length} registros</div>`;
+}
+async function copiarLink(btn, url){
+  try { await navigator.clipboard.writeText(url); }
+  catch(e){ const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  const o = btn.textContent; btn.textContent = '✔'; setTimeout(() => btn.textContent = o, 1800);
 }
 function verRegs(id){ $('fCap').value = id; abrir('regs'); render(); }
 
